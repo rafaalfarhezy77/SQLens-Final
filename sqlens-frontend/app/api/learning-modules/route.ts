@@ -5,6 +5,7 @@ import {
   listMaterialsForCurrentUser,
   createMaterialForCurrentUser,
 } from "@/lib/api/server/materials";
+import { requireDosenApiSession } from "@/lib/auth/guards";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,13 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
+  try {
+    await requireDosenApiSession();
+  } catch (error) {
+    const safeError = toSafeBffError(error);
+    return NextResponse.json(safeError.payload, { status: safeError.status });
+  }
+
   let body: unknown;
   try {
     body = await request.json();

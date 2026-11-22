@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi import Request
+from pydantic import ValidationError
 
 from app.core.config import get_settings
 from app.core.errors import PublicApiError
@@ -16,6 +17,7 @@ from app.core.security import (
 )
 from app.main import app
 from app.schemas.ai_tutor import AiTutorRequest, AiTutorResponse
+from app.schemas.auth import RegisterRequest
 from app.services.ai_tutor import AiTutorService
 
 
@@ -68,6 +70,23 @@ def test_require_role_authorization_enforcement():
     bff_lecturer = TrustedUser(user_id="lecturer-123", role="dosen", auth_method="bff")
     allowed_bff = role_guard(current_user=bff_lecturer)
     assert allowed_bff.user_id == "lecturer-123"
+
+    # BFF request with student role -> 403 Forbidden (must not bypass RBAC)
+    bff_student = TrustedUser(user_id="student-123", role="mahasiswa", auth_method="bff")
+    with pytest.raises(PublicApiError) as exc_bff:
+        role_guard(current_user=bff_student)
+    assert exc_bff.value.status_code == 403
+    assert exc_bff.value.code == "FORBIDDEN"
+
+
+def test_register_request_rejects_client_role():
+    with pytest.raises(ValidationError):
+        RegisterRequest(
+            name="Student Escalate",
+            email="escalate@example.com",
+            password="Password123!",
+            role="dosen",
+        )
 
 
 def test_ai_tutor_fallback_scenarios():

@@ -8,10 +8,10 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-sqlens_app}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sqlens_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
       POSTGRES_DB: ${POSTGRES_DB:-sqlens}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       # Mount direktori data postgres ke volume persistent
       - postgres_data:/var/lib/postgresql/data
@@ -37,10 +37,12 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sqlens_app}:${POSTGRES_PASSWORD:-sqlens_password}@db:5432/${POSTGRES_DB:-sqlens}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sqlens_app}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@db:5432/${POSTGRES_DB:-sqlens}
       DATABASE_HOST: db
       DATABASE_PORT: 5432
-      BFF_SHARED_SECRET: ${BFF_SHARED_SECRET:-f3b1c6d8a29e4157b8c0d2e9f1a3456789abcdef0123456789abcdef01234567}
+      BFF_SHARED_SECRET: ${BFF_SHARED_SECRET:?BFF_SHARED_SECRET must be set to a random 32+ char secret}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set to a random 32+ char secret}
+      IOT_API_KEY: ${IOT_API_KEY:-}
       SQL_STATEMENT_TIMEOUT_MS: ${SQL_STATEMENT_TIMEOUT_MS:-3000}
     ports:
       - "${BACKEND_PORT:-8000}:8000"

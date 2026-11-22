@@ -4,17 +4,21 @@ from sqlalchemy.orm import Session
 from app.core.errors import PublicApiError
 from app.core.passwords import hash_password, verify_password
 from app.models.user import User
-from app.schemas.auth import Role
 
 
 class AuthService:
     def register_student(
-        self, session: Session, *, name: str, email: str, password: str, role: Role = "mahasiswa"
+        self, session: Session, *, name: str, email: str, password: str
     ) -> User:
         normalized_email = email.strip().lower()
         if session.scalar(select(User.id).where(User.email == normalized_email)):
             raise PublicApiError(status_code=409, code="EMAIL_ALREADY_REGISTERED", message="Email sudah terdaftar.")
-        user = User(name=name.strip(), email=normalized_email, password_hash=hash_password(password), role=role)
+        user = User(
+            name=name.strip(),
+            email=normalized_email,
+            password_hash=hash_password(password),
+            role="mahasiswa",
+        )
         session.add(user)
         session.commit()
         session.refresh(user)

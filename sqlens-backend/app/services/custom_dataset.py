@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import PublicApiError
 from app.schemas.datasets import DatasetTableResponse
 
@@ -28,7 +29,94 @@ FORBIDDEN_SQL_KEYWORDS = {
     "VACUUM",
     "SET",
     "RESET",
+    "FUNCTION",
+    "TRIGGER",
+    "PROCEDURE",
+    "EXTENSION",
+    "ROLE",
+    "USER",
+    "SCHEMA",
+    "DATABASE",
+    "VIEW",
+    "RULE",
+    "POLICY",
+    "LANGUAGE",
+    "DEFINER",
+    "PUBLICATION",
+    "SUBSCRIPTION",
+    "FOREIGN",
+    "SERVER",
+    "TABLESPACE",
+    "PG_SLEEP",
+    "PG_READ_FILE",
 }
+
+_CREATE_TABLE_STMT_RE = re.compile(
+    r'^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?)\s*\(',
+    re.IGNORECASE | re.DOTALL,
+)
+_INSERT_VALUES_STMT_RE = re.compile(
+    r'^INSERT\s+INTO\s+(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?)\s*(?:\([^)]+\)\s*)?VALUES\s*\(',
+    re.IGNORECASE | re.DOTALL,
+)
+_STRING_LITERAL_RE = re.compile(r"'(?:''|[^'])*'")
+
+
+def validate_dataset_sql_statements(
+    sql_content: str,
+    *,
+    forbidden_code: str = "FORBIDDEN_SQL_IN_CUSTOM_DATASET",
+) -> list[str]:
+    if len(sql_content.encode("utf-8")) > MAX_CONTENT_BYTES:
+        raise PublicApiError(
+            status_code=400,
+            code="FILE_TOO_LARGE",
+            message="Ukuran skrip SQL melebihi batas maksimum 2 MB.",
+        )
+
+    if "--" in sql_content or "/*" in sql_content or "*/" in sql_content or "$" in sql_content:
+        raise PublicApiError(
+            status_code=400,
+            code=forbidden_code,
+            message="Komentar atau delimiter SQL khusus tidak diizinkan dalam skrip dataset.",
+        )
+
+    statements = [s.strip() for s in sql_content.split(";") if s.strip()]
+    if not statements:
+        raise PublicApiError(
+            status_code=400,
+            code="EMPTY_SQL",
+            message="Skrip SQL tidak berisi perintah yang valid.",
+        )
+
+    sql_token_pattern = re.compile(r"[A-Z_]+")
+    validated_statements: list[str] = []
+
+    for stmt in statements:
+        unquoted = _STRING_LITERAL_RE.sub("''", stmt)
+        tokens = set(sql_token_pattern.findall(unquoted.upper()))
+        forbidden = tokens & FORBIDDEN_SQL_KEYWORDS
+        if forbidden:
+            raise PublicApiError(
+                status_code=400,
+                code=forbidden_code,
+                message=f"Skrip SQL berisi operasi yang dilarang: {', '.join(sorted(forbidden))}.",
+            )
+        if "SELECT" in tokens:
+            raise PublicApiError(
+                status_code=400,
+                code="UNSUPPORTED_STATEMENT",
+                message="Skrip dataset hanya boleh memuat perintah CREATE TABLE dan INSERT INTO ... VALUES.",
+            )
+        if not (_CREATE_TABLE_STMT_RE.match(stmt) or _INSERT_VALUES_STMT_RE.match(stmt)):
+            raise PublicApiError(
+                status_code=400,
+                code="UNSUPPORTED_STATEMENT",
+                message="Skrip kustom hanya boleh memuat perintah CREATE TABLE dan INSERT INTO tanpa kualifikasi schema.",
+            )
+        validated_statements.append(stmt)
+
+    return validated_statements
 
 
 def _json_value(value: Any) -> str | int | float | bool | None:
@@ -291,47 +379,9 @@ class CustomDatasetService:
     def import_sql_script(
         self, session: Session, user_id: str, sql_content: str
     ) -> list[DatasetTableResponse]:
-        if len(sql_content.encode("utf-8")) > MAX_CONTENT_BYTES:
-            raise PublicApiError(
-                status_code=400,
-                code="FILE_TOO_LARGE",
-                message="Ukuran skrip SQL melebihi batas maksimum 2 MB.",
-            )
-
-        # Basic validation of statements
-        # Split on semicolon, ignoring empty
-        statements = [
-            s.strip()
-            for s in sql_content.split(";")
-            if s.strip()
-        ]
-        if not statements:
-            raise PublicApiError(
-                status_code=400,
-                code="EMPTY_SQL",
-                message="Skrip SQL tidak berisi perintah yang valid.",
-            )
-
-        sql_token_pattern = re.compile(r"[A-Z_]+")
-        validated_statements: list[str] = []
-
-        for stmt in statements:
-            tokens = set(sql_token_pattern.findall(stmt.upper()))
-            forbidden = tokens & FORBIDDEN_SQL_KEYWORDS
-            if forbidden:
-                raise PublicApiError(
-                    status_code=400,
-                    code="FORBIDDEN_SQL_IN_CUSTOM_DATASET",
-                    message=f"Skrip SQL berisi operasi yang dilarang: {', '.join(sorted(forbidden))}.",
-                )
-            first_keyword = stmt.strip().split()[0].upper()
-            if first_keyword not in {"CREATE", "INSERT"}:
-                raise PublicApiError(
-                    status_code=400,
-                    code="UNSUPPORTED_STATEMENT",
-                    message="Skrip kustom hanya boleh memuat perintah CREATE TABLE dan INSERT INTO.",
-                )
-            validated_statements.append(stmt)
+        validated_statements = validate_dataset_sql_statements(
+            sql_content, forbidden_code="FORBIDDEN_SQL_IN_CUSTOM_DATASET"
+        )
 
         schema = self.get_user_schema_name(user_id)
         session.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
@@ -339,7 +389,9 @@ class CustomDatasetService:
 
         # Run inside schema and ensure search_path is reset afterwards
         try:
-            session.execute(text(f'SET search_path = "{schema}", public'))
+            timeout_ms = get_settings().sql_statement_timeout_ms
+            session.execute(text(f"SET LOCAL statement_timeout = '{timeout_ms}ms'"))
+            session.execute(text(f'SET search_path = "{schema}"'))
             for stmt in validated_statements:
                 session.execute(text(stmt))
 

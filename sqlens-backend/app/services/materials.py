@@ -7,12 +7,17 @@ from app.schemas.materials import MaterialCreateRequest, MaterialUpdateRequest
 
 
 class MaterialService:
-    def list_materials(self, session: Session) -> list[LearningMaterial]:
-        return list(session.scalars(select(LearningMaterial).order_by(LearningMaterial.created_at.desc())).all())
+    def list_materials(self, session: Session, *, include_drafts: bool = False) -> list[LearningMaterial]:
+        stmt = select(LearningMaterial)
+        if not include_drafts:
+            stmt = stmt.where(LearningMaterial.status == "published")
+        return list(session.scalars(stmt.order_by(LearningMaterial.created_at.desc())).all())
 
-    def get_material(self, session: Session, *, material_id: str) -> LearningMaterial:
+    def get_material(
+        self, session: Session, *, material_id: str, include_drafts: bool = False
+    ) -> LearningMaterial:
         material = session.scalar(select(LearningMaterial).where(LearningMaterial.id == material_id))
-        if not material:
+        if not material or (not include_drafts and material.status != "published"):
             raise PublicApiError(status_code=404, code="MATERIAL_NOT_FOUND", message="Materi tidak ditemukan.")
         return material
 
@@ -34,9 +39,20 @@ class MaterialService:
         return material
 
     def update_material(
-        self, session: Session, *, material_id: str, payload: MaterialUpdateRequest
+        self,
+        session: Session,
+        *,
+        material_id: str,
+        payload: MaterialUpdateRequest,
+        user_id: str | None = None,
     ) -> LearningMaterial:
-        material = self.get_material(session, material_id=material_id)
+        material = self.get_material(session, material_id=material_id, include_drafts=True)
+        if user_id is not None and material.created_by != user_id:
+            raise PublicApiError(
+                status_code=403,
+                code="FORBIDDEN",
+                message="Anda tidak memiliki izin untuk mengubah materi ini.",
+            )
         if payload.title is not None:
             material.title = payload.title
         if payload.topic is not None:
@@ -54,7 +70,15 @@ class MaterialService:
         session.refresh(material)
         return material
 
-    def delete_material(self, session: Session, *, material_id: str) -> None:
-        material = self.get_material(session, material_id=material_id)
+    def delete_material(
+        self, session: Session, *, material_id: str, user_id: str | None = None
+    ) -> None:
+        material = self.get_material(session, material_id=material_id, include_drafts=True)
+        if user_id is not None and material.created_by != user_id:
+            raise PublicApiError(
+                status_code=403,
+                code="FORBIDDEN",
+                message="Anda tidak memiliki izin untuk menghapus materi ini.",
+            )
         session.delete(material)
         session.commit()

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { AiResponseCard } from "@/components/ai-tutor/ai-response-card";
 import { AiTutorLaunchpad } from "@/components/ai-tutor/ai-tutor-launchpad";
 import { askAiTutor } from "@/lib/api/server/ai-tutor";
+import { requireSession } from "@/lib/auth/guards";
 import { getAiResponseForPrompt } from "@/lib/data/ai-tutor";
 
 export const metadata: Metadata = {
@@ -18,6 +19,7 @@ export default async function AiTutorPage({
 }: {
   searchParams: Promise<{ prompt?: string; q?: string }>;
 }) {
+  await requireSession();
   const resolvedParams = await searchParams;
   const promptText = resolvedParams.prompt;
   const queryContext =

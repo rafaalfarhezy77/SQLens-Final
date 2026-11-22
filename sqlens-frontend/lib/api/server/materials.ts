@@ -8,6 +8,7 @@ import { BffRequestError } from "@/lib/api/server/errors";
 const materialListResponseSchema = z.object({
   items: z.array(materialSchema),
 });
+const uuidSchema = z.string().uuid();
 
 export async function listMaterialsForCurrentUser(): Promise<Material[]> {
   const response = await callAuthenticatedFastApi("/v1/materials", {
@@ -60,11 +61,22 @@ export async function updateMaterialForCurrentUser(
   id: string,
   data: Partial<Omit<Material, "id">>,
 ): Promise<Material> {
-  const response = await callAuthenticatedFastApi(`/v1/materials/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
+  const parsedId = uuidSchema.safeParse(id);
+  if (!parsedId.success) {
+    throw new BffRequestError(400, {
+      code: "INVALID_MATERIAL_ID",
+      message: "ID materi tidak valid.",
+    });
+  }
+
+  const response = await callAuthenticatedFastApi(
+    `/v1/materials/${encodeURIComponent(parsedId.data)}`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    },
+  );
 
   if (!response.ok) {
     throw new BffRequestError(response.status, {
@@ -85,9 +97,20 @@ export async function updateMaterialForCurrentUser(
 }
 
 export async function deleteMaterialForCurrentUser(id: string): Promise<void> {
-  const response = await callAuthenticatedFastApi(`/v1/materials/${id}`, {
-    method: "DELETE",
-  });
+  const parsedId = uuidSchema.safeParse(id);
+  if (!parsedId.success) {
+    throw new BffRequestError(400, {
+      code: "INVALID_MATERIAL_ID",
+      message: "ID materi tidak valid.",
+    });
+  }
+
+  const response = await callAuthenticatedFastApi(
+    `/v1/materials/${encodeURIComponent(parsedId.data)}`,
+    {
+      method: "DELETE",
+    },
+  );
 
   if (!response.ok && response.status !== 204) {
     throw new BffRequestError(response.status, {

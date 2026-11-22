@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { deleteSharedDataset } from "@/lib/api/server/shared-datasets";
 import { toSafeBffError } from "@/lib/api/server/errors";
+import { requireDosenApiSession } from "@/lib/auth/guards";
 
 export const runtime = "nodejs";
 
@@ -10,6 +11,7 @@ export async function DELETE(
 ): Promise<NextResponse> {
   const { datasetId } = await params;
   try {
+    await requireDosenApiSession();
     await deleteSharedDataset(datasetId);
     return new NextResponse(null, { status: 204 });
   } catch (error) {

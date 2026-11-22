@@ -29,12 +29,21 @@ export async function getStudyCases(): Promise<StudyCaseSummary[]> {
   return parsed.data.items;
 }
 
+const CASE_ID_REGEX = /^[a-z0-9_-]{1,64}$/i;
+
 export async function getStudyCaseDetail(
   caseId: string,
 ): Promise<StudyCaseDetail | null> {
-  const response = await callAuthenticatedFastApi(`/v1/study-cases/${caseId}`, {
-    method: "GET",
-  });
+  if (!CASE_ID_REGEX.test(caseId)) {
+    return null;
+  }
+
+  const response = await callAuthenticatedFastApi(
+    `/v1/study-cases/${encodeURIComponent(caseId)}`,
+    {
+      method: "GET",
+    },
+  );
 
   if (!response.ok) {
     return null;

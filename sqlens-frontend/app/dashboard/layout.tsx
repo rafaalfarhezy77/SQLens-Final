@@ -1,12 +1,14 @@
 import type React from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
+import { requireSession } from "@/lib/auth/guards";
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await requireSession();
   return (
     <div className="min-h-screen flex flex-col justify-between bg-[#F7F7F2] bg-grid-pattern selection:bg-[#FFD600] selection:text-[#111111]">
       {/* Top Header */}

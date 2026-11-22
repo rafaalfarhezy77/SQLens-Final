@@ -40,7 +40,7 @@ export async function callAuthenticatedFastApi(
   const { baseUrl, sharedSecret } = getFastApiConfiguration();
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const signature = createHmac("sha256", sharedSecret)
-    .update(`${timestamp}.${session.id}`)
+    .update(`${timestamp}.${session.id}.${session.role}`)
     .digest("hex");
 
   let response: Response;
@@ -52,6 +52,7 @@ export async function callAuthenticatedFastApi(
         Accept: "application/json",
         ...init.headers,
         "x-sqlens-user-id": session.id,
+        "x-sqlens-user-role": session.role,
         "x-sqlens-bff-timestamp": timestamp,
         "x-sqlens-bff-signature": signature,
       },

@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import '../core/constants/api_endpoints.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
@@ -117,7 +117,6 @@ class AuthProvider extends ChangeNotifier {
           'name': name.trim(),
           'email': email.trim(),
           'password': password,
-          'role': 'mahasiswa',
         },
       );
 
@@ -166,6 +165,14 @@ class AuthProvider extends ChangeNotifier {
     var cleanUrl = url.trim().replaceAll(RegExp(r'/+$'), '');
     if (!cleanUrl.endsWith('/v1')) {
       cleanUrl = '$cleanUrl/v1';
+    }
+    final parsed = Uri.tryParse(cleanUrl);
+    if (parsed == null || !parsed.hasAuthority || (!kDebugMode && parsed.scheme != 'https')) {
+      throw ArgumentError('URL server tidak valid atau wajib menggunakan HTTPS.');
+    }
+    if (ApiEndpoints.baseUrl != cleanUrl) {
+      await TokenStorage.clearSession();
+      _user = null;
     }
     ApiEndpoints.baseUrl = cleanUrl;
     await TokenStorage.saveCustomBaseUrl(cleanUrl);

@@ -116,7 +116,6 @@ export async function registerAction(
     name: validData.name,
     email: validData.email,
     password: validData.password,
-    role: validData.role,
   });
   if (!result.user) {
     return {

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../constants/api_endpoints.dart';
 import '../storage/token_storage.dart';
 import 'api_exception.dart';
@@ -46,10 +47,12 @@ class ApiClient {
             ).toString();
           }
 
-          // Attach Bearer Token if available
-          final token = await TokenStorage.getToken();
-          if (token != null && token.isNotEmpty) {
-            options.headers['Authorization'] = 'Bearer $token';
+          // Attach Bearer Token only over HTTPS (or local debug builds)
+          if (effectiveBaseUrl.startsWith('https://') || kDebugMode) {
+            final token = await TokenStorage.getToken();
+            if (token != null && token.isNotEmpty) {
+              options.headers['Authorization'] = 'Bearer $token';
+            }
           }
           return handler.next(options);
         },

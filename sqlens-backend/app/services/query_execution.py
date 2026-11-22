@@ -30,6 +30,37 @@ FORBIDDEN_KEYWORDS = {
     "UPDATE",
     "VACUUM",
 }
+FORBIDDEN_IDENTIFIERS = {
+    "USERS",
+    "QUERY_HISTORY",
+    "LEARNING_MATERIALS",
+    "SHARED_DATASETS",
+    "IOT_READINGS",
+    "PG_CATALOG",
+    "INFORMATION_SCHEMA",
+    "PG_TABLES",
+    "PG_CLASS",
+    "PG_ROLES",
+    "PG_USER",
+    "PG_SHADOW",
+    "PG_AUTHID",
+    "PG_STAT_ACTIVITY",
+    "PG_SETTINGS",
+    "PG_NAMESPACE",
+    "PG_PROC",
+    "PG_READ_FILE",
+    "PG_READ_BINARY_FILE",
+    "PG_LS_DIR",
+    "PG_SLEEP",
+    "LO_IMPORT",
+    "LO_EXPORT",
+    "DBLINK",
+    "CURRENT_SETTING",
+}
+RESTRICTED_SCHEMA_PATTERN = re.compile(
+    r'(?<![a-zA-Z0-9_])"?(?:public|pg_catalog|information_schema|usr_[a-z0-9_]+|shared_[a-z0-9_]+)"?\s*\.',
+    re.IGNORECASE,
+)
 SQL_TOKEN_PATTERN = re.compile(r"[A-Z_]+")
 
 
@@ -63,6 +94,12 @@ def validate_read_only_query(query: str) -> str:
             status_code=400,
             code="READ_ONLY_POLICY_VIOLATION",
             message="Operasi perubahan database tidak diizinkan dalam sandbox edukasi.",
+        )
+    if (tokens & FORBIDDEN_IDENTIFIERS) or RESTRICTED_SCHEMA_PATTERN.search(without_trailing_semicolon):
+        raise PublicApiError(
+            status_code=400,
+            code="RESTRICTED_SCHEMA_OR_TABLE",
+            message="Akses ke tabel sistem atau schema lain tidak diizinkan dalam sandbox edukasi.",
         )
     if not without_trailing_semicolon.upper().startswith("SELECT"):
         raise PublicApiError(

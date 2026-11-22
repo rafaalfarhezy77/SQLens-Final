@@ -23,7 +23,6 @@ class LoginRequest(BaseModel):
 
 class RegisterRequest(LoginRequest):
     name: str = Field(min_length=2, max_length=120)
-    role: Role = "mahasiswa"
 
 
 class AuthenticatedUserResponse(BaseModel):

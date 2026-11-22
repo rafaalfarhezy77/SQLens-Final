@@ -5,6 +5,7 @@ import {
   updateMaterialForCurrentUser,
   deleteMaterialForCurrentUser,
 } from "@/lib/api/server/materials";
+import { requireDosenApiSession } from "@/lib/auth/guards";
 
 export const runtime = "nodejs";
 
@@ -12,6 +13,13 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
+  try {
+    await requireDosenApiSession();
+  } catch (error) {
+    const safeError = toSafeBffError(error);
+    return NextResponse.json(safeError.payload, { status: safeError.status });
+  }
+
   const { id } = await params;
   let body: unknown;
   try {
@@ -51,6 +59,7 @@ export async function DELETE(
 ): Promise<NextResponse> {
   const { id } = await params;
   try {
+    await requireDosenApiSession();
     await deleteMaterialForCurrentUser(id);
     return new NextResponse(null, { status: 204 });
   } catch (error) {

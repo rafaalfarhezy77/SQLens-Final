@@ -32,10 +32,10 @@ def create_access_token(user_id: str, role: str = "mahasiswa") -> str:
     return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
 
 
-def _expected_signature(*, timestamp: str, user_id: str) -> str:
+def _expected_signature(*, timestamp: str, user_id: str, role: str | None = None) -> str:
     secret = get_settings().bff_shared_secret.encode("utf-8")
-    signed_value = f"{timestamp}.{user_id}".encode("utf-8")
-    return hmac.new(secret, signed_value, hashlib.sha256).hexdigest()
+    raw = f"{timestamp}.{user_id}.{role}" if role is not None else f"{timestamp}.{user_id}"
+    return hmac.new(secret, raw.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def require_trusted_user(request: Request) -> TrustedUser:
@@ -62,6 +62,7 @@ def require_trusted_user(request: Request) -> TrustedUser:
             ) from error
 
     user_id = request.headers.get("x-sqlens-user-id")
+    role_header = request.headers.get("x-sqlens-user-role")
     timestamp = request.headers.get("x-sqlens-bff-timestamp")
     signature = request.headers.get("x-sqlens-bff-signature")
 
@@ -70,6 +71,13 @@ def require_trusted_user(request: Request) -> TrustedUser:
             status_code=401,
             code="UNAUTHORIZED",
             message="Identitas pengguna tidak tersedia.",
+        )
+
+    if role_header is not None and role_header not in {"mahasiswa", "dosen"}:
+        raise PublicApiError(
+            status_code=401,
+            code="UNAUTHORIZED",
+            message="Identitas pengguna tidak valid.",
         )
 
     try:
@@ -88,7 +96,7 @@ def require_trusted_user(request: Request) -> TrustedUser:
             message="Identitas pengguna telah kedaluwarsa.",
         )
 
-    expected = _expected_signature(timestamp=timestamp, user_id=user_id)
+    expected = _expected_signature(timestamp=timestamp, user_id=user_id, role=role_header)
     if not hmac.compare_digest(signature, expected):
         raise PublicApiError(
             status_code=401,
@@ -96,12 +104,13 @@ def require_trusted_user(request: Request) -> TrustedUser:
             message="Identitas pengguna tidak valid.",
         )
 
-    return TrustedUser(user_id=user_id, role="dosen" if "lecturer" in user_id or "dosen" in user_id else "mahasiswa", auth_method="bff")
+    resolved_role = role_header if role_header is not None else "mahasiswa"
+    return TrustedUser(user_id=user_id, role=resolved_role, auth_method="bff")
 
 
 def require_role(allowed_roles: list[str]):
     def role_checker(current_user: TrustedUser = Depends(require_trusted_user)) -> TrustedUser:
-        if current_user.auth_method == "bearer" and current_user.role not in allowed_roles:
+        if current_user.role not in allowed_roles:
             raise PublicApiError(
                 status_code=403,
                 code="FORBIDDEN",
@@ -110,4 +119,18 @@ def require_role(allowed_roles: list[str]):
         return current_user
 
     return role_checker
+
+
+def require_iot_api_key(request: Request) -> None:
+    expected_key = get_settings().iot_api_key
+    if expected_key:
+        provided_key = request.headers.get("X-IoT-API-Key")
+        if not provided_key or not hmac.compare_digest(provided_key, expected_key):
+            raise PublicApiError(
+                status_code=401,
+                code="UNAUTHORIZED",
+                message="Kunci perangkat IoT tidak valid.",
+            )
+        return
+    require_trusted_user(request)
 

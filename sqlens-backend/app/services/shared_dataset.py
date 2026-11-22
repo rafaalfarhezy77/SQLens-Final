@@ -5,6 +5,7 @@ from uuid import uuid4
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import PublicApiError
 from app.models.shared_dataset import SharedDataset
 from app.schemas.datasets import DatasetTableResponse
@@ -20,25 +21,8 @@ from app.services.custom_dataset import (
     cast_value,
     infer_column_type,
     sanitize_identifier,
+    validate_dataset_sql_statements,
 )
-
-FORBIDDEN_SQL_KEYWORDS = {
-    "ALTER",
-    "CALL",
-    "COPY",
-    "DELETE",
-    "DO",
-    "DROP",
-    "EXECUTE",
-    "GRANT",
-    "MERGE",
-    "REVOKE",
-    "TRUNCATE",
-    "UPDATE",
-    "VACUUM",
-    "SET",
-    "RESET",
-}
 
 
 class SharedDatasetService:
@@ -308,41 +292,9 @@ class SharedDatasetService:
         description: str,
         sql_content: str,
     ) -> SharedDatasetDetailResponse:
-        if len(sql_content.encode("utf-8")) > MAX_CONTENT_BYTES:
-            raise PublicApiError(
-                status_code=400,
-                code="FILE_TOO_LARGE",
-                message="Ukuran skrip SQL melebihi batas maksimum 2 MB.",
-            )
-
-        statements = [s.strip() for s in sql_content.split(";") if s.strip()]
-        if not statements:
-            raise PublicApiError(
-                status_code=400,
-                code="EMPTY_SQL",
-                message="Skrip SQL tidak berisi perintah yang valid.",
-            )
-
-        sql_token_pattern = re.compile(r"[A-Z_]+")
-        validated_statements: list[str] = []
-
-        for stmt in statements:
-            tokens = set(sql_token_pattern.findall(stmt.upper()))
-            forbidden = tokens & FORBIDDEN_SQL_KEYWORDS
-            if forbidden:
-                raise PublicApiError(
-                    status_code=400,
-                    code="FORBIDDEN_SQL_IN_SHARED_DATASET",
-                    message=f"Skrip SQL berisi operasi yang dilarang: {', '.join(sorted(forbidden))}.",
-                )
-            first_keyword = stmt.strip().split()[0].upper()
-            if first_keyword not in {"CREATE", "INSERT"}:
-                raise PublicApiError(
-                    status_code=400,
-                    code="UNSUPPORTED_STATEMENT",
-                    message="Skrip kustom hanya boleh memuat perintah CREATE TABLE dan INSERT INTO.",
-                )
-            validated_statements.append(stmt)
+        validated_statements = validate_dataset_sql_statements(
+            sql_content, forbidden_code="FORBIDDEN_SQL_IN_SHARED_DATASET"
+        )
 
         dataset_id = str(uuid4())
         short_id = dataset_id.replace("-", "")[:12]
@@ -351,18 +303,39 @@ class SharedDatasetService:
         session.execute(text(f'CREATE SCHEMA "{schema}"'))
 
         try:
-            session.execute(text(f'SET search_path = "{schema}", public'))
+            timeout_ms = get_settings().sql_statement_timeout_ms
+            session.execute(text(f"SET LOCAL statement_timeout = '{timeout_ms}ms'"))
+            session.execute(text(f'SET search_path = "{schema}"'))
             for stmt in validated_statements:
                 session.execute(text(stmt))
+            t_count = session.execute(
+                text(
+                    "SELECT count(*) FROM information_schema.tables "
+                    "WHERE table_schema = :schema AND table_type = 'BASE TABLE'"
+                ),
+                {"schema": schema},
+            ).scalar()
+            if (t_count or 0) > MAX_TABLES:
+                session.rollback()
+                session.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
+                session.commit()
+                raise PublicApiError(
+                    status_code=400,
+                    code="EXCEEDED_MAX_TABLES",
+                    message=f"Jumlah tabel melebihi batas maksimum {MAX_TABLES}.",
+                )
             session.execute(text('SET search_path = "public"'))
+        except PublicApiError:
+            raise
         except Exception as e:
+            session.rollback()
             session.execute(text('SET search_path = "public"'))
             session.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
             session.commit()
             raise PublicApiError(
                 status_code=400,
                 code="SQL_EXECUTION_ERROR",
-                message=f"Gagal menjalankan skrip SQL: {str(e)}",
+                message="Gagal menjalankan skrip SQL pada dataset bersama. Periksa sintaks CREATE TABLE dan INSERT INTO Anda.",
             ) from e
 
         tables = self._get_schema_tables(session, schema)

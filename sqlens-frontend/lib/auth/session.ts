@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 
 export const SESSION_COOKIE_NAME = "sqlens_session";
+const SESSION_MAX_AGE_MS = 60 * 60 * 24 * 7 * 1000;
+const SESSION_MAX_CLOCK_SKEW_MS = 60_000;
 
 export interface SessionUser {
   id: string;
@@ -101,7 +103,16 @@ export async function getSession(): Promise<SessionUser | null> {
     const rawData = Buffer.from(encodedPayload, "base64url").toString("utf-8");
     const parsedSession: unknown = JSON.parse(rawData);
     const session = sessionUserSchema.safeParse(parsedSession);
-    return session.success ? session.data : null;
+    if (!session.success) {
+      return null;
+    }
+
+    const sessionAge = Date.now() - session.data.createdAt;
+    if (sessionAge < -SESSION_MAX_CLOCK_SKEW_MS || sessionAge > SESSION_MAX_AGE_MS) {
+      return null;
+    }
+
+    return session.data;
   } catch {
     return null;
   }

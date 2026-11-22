@@ -26,7 +26,6 @@ def register(payload: RegisterRequest, session: DatabaseSession) -> Authenticate
         name=payload.name,
         email=str(payload.email),
         password=payload.password,
-        role=payload.role,
     )
     token = create_access_token(user.id, role=user.role)
     response = AuthenticatedUserResponse.model_validate(user)

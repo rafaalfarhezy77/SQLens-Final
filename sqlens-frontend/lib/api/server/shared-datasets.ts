@@ -1,5 +1,6 @@
 import "server-only";
 
+import { z } from "zod";
 import {
   sharedDatasetDetailSchema,
   sharedDatasetListSchema,
@@ -10,6 +11,8 @@ import {
 } from "@/lib/api/contracts/shared-datasets";
 import { callAuthenticatedFastApi } from "@/lib/api/server/fastapi-client";
 import { BffRequestError } from "@/lib/api/server/errors";
+
+const uuidSchema = z.string().uuid();
 
 export async function getSharedDatasets(): Promise<SharedDataset[]> {
   const response = await callAuthenticatedFastApi("/v1/shared-datasets", {
@@ -31,8 +34,13 @@ export async function getSharedDatasets(): Promise<SharedDataset[]> {
 export async function getSharedDatasetDetail(
   datasetId: string,
 ): Promise<SharedDatasetDetail | null> {
+  const parsedId = uuidSchema.safeParse(datasetId);
+  if (!parsedId.success) {
+    return null;
+  }
+
   const response = await callAuthenticatedFastApi(
-    `/v1/shared-datasets/${datasetId}`,
+    `/v1/shared-datasets/${encodeURIComponent(parsedId.data)}`,
     {
       method: "GET",
     },
@@ -113,8 +121,16 @@ export async function uploadSharedSql(
 }
 
 export async function deleteSharedDataset(datasetId: string): Promise<void> {
+  const parsedId = uuidSchema.safeParse(datasetId);
+  if (!parsedId.success) {
+    throw new BffRequestError(400, {
+      code: "INVALID_DATASET_ID",
+      message: "ID dataset bersama tidak valid.",
+    });
+  }
+
   const response = await callAuthenticatedFastApi(
-    `/v1/lecturer/shared-datasets/${datasetId}`,
+    `/v1/lecturer/shared-datasets/${encodeURIComponent(parsedId.data)}`,
     {
       method: "DELETE",
     },
