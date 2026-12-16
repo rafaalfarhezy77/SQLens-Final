@@ -22,9 +22,9 @@ export function NavLink({
 }: NavLinkProps) {
   const pathname = usePathname();
   const isActive =
-    href === "/dashboard"
-      ? pathname === "/dashboard"
-      : pathname.startsWith(href);
+    href === "/dashboard" || href === "/dashboard/lecturer"
+      ? pathname === href
+      : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <Link

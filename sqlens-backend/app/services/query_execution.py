@@ -62,6 +62,9 @@ RESTRICTED_SCHEMA_PATTERN = re.compile(
     re.IGNORECASE,
 )
 SQL_TOKEN_PATTERN = re.compile(r"[A-Z_]+")
+_STRING_LITERAL_RE = re.compile(r"'(?:''|[^'])*'")
+_STARTS_WITH_SELECT_RE = re.compile(r"^SELECT\b", re.IGNORECASE)
+_STARTS_WITH_WITH_RE = re.compile(r"^WITH\b", re.IGNORECASE)
 
 
 def validate_read_only_query(query: str) -> str:
@@ -87,7 +90,8 @@ def validate_read_only_query(query: str) -> str:
             message="Komentar SQL tidak diizinkan dalam sandbox edukasi.",
         )
 
-    tokens = set(SQL_TOKEN_PATTERN.findall(without_trailing_semicolon.upper()))
+    unquoted = _STRING_LITERAL_RE.sub("''", without_trailing_semicolon)
+    tokens = set(SQL_TOKEN_PATTERN.findall(unquoted.upper()))
     forbidden = sorted(tokens & FORBIDDEN_KEYWORDS)
     if forbidden:
         raise PublicApiError(
@@ -95,17 +99,22 @@ def validate_read_only_query(query: str) -> str:
             code="READ_ONLY_POLICY_VIOLATION",
             message="Operasi perubahan database tidak diizinkan dalam sandbox edukasi.",
         )
-    if (tokens & FORBIDDEN_IDENTIFIERS) or RESTRICTED_SCHEMA_PATTERN.search(without_trailing_semicolon):
+    if (tokens & FORBIDDEN_IDENTIFIERS) or RESTRICTED_SCHEMA_PATTERN.search(unquoted):
         raise PublicApiError(
             status_code=400,
             code="RESTRICTED_SCHEMA_OR_TABLE",
             message="Akses ke tabel sistem atau schema lain tidak diizinkan dalam sandbox edukasi.",
         )
-    if not without_trailing_semicolon.upper().startswith("SELECT"):
+    is_select = _STARTS_WITH_SELECT_RE.match(without_trailing_semicolon) is not None
+    is_cte_select = (
+        _STARTS_WITH_WITH_RE.match(without_trailing_semicolon) is not None
+        and "SELECT" in tokens
+    )
+    if not (is_select or is_cte_select):
         raise PublicApiError(
             status_code=400,
             code="SELECT_ONLY_POLICY",
-            message="Sandbox saat ini hanya menerima satu statement SELECT.",
+            message="Sandbox saat ini hanya menerima satu statement SELECT atau WITH ... SELECT.",
         )
 
     return without_trailing_semicolon
@@ -156,8 +165,13 @@ class QueryExecutionService:
                     shared_schema = self.shared_dataset_service.get_schema_for_shared_dataset(
                         session, shared_dataset_id
                     )
-                    if shared_schema:
-                        search_schemas.append(f'"{shared_schema}"')
+                    if not shared_schema:
+                        raise PublicApiError(
+                            status_code=404,
+                            code="SHARED_DATASET_NOT_FOUND",
+                            message=f"Dataset bersama dengan ID '{shared_dataset_id}' tidak ditemukan.",
+                        )
+                    search_schemas.append(f'"{shared_schema}"')
                 if user_id and self.custom_dataset_service.user_schema_exists(session, user_id):
                     schema = self.custom_dataset_service.get_user_schema_name(user_id)
                     search_schemas.append(f'"{schema}"')

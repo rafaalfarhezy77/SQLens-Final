@@ -1,9 +1,10 @@
 """Create the local development schema and deterministic educational dataset."""
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 
+from app.core.passwords import hash_password
 from app.db.base import Base
-from app.db.session import engine
+from app.db.session import SessionLocal, engine
 from app.models import IoTReading, LearningMaterial, QueryHistory, SharedDataset, User  # noqa: F401 - registers model metadata
 
 
@@ -260,6 +261,20 @@ def bootstrap() -> None:
     with engine.begin() as connection:
         for statement in statements:
             connection.execute(text(statement))
+
+    with SessionLocal() as session:
+        demo_email = "student@sqlens.edu"
+        exists = session.scalar(select(User.id).where(User.email == demo_email))
+        if not exists:
+            session.add(
+                User(
+                    name="Demo Mahasiswa",
+                    email=demo_email,
+                    password_hash=hash_password("password123"),
+                    role="mahasiswa",
+                )
+            )
+            session.commit()
 
 
 if __name__ == "__main__":

@@ -24,7 +24,10 @@ export async function getLatestIoTReadings(): Promise<IoTReading[]> {
   const parsed = iotReadingListSchema.safeParse(response.body);
   if (!parsed.success) {
     console.error("IoT schema validation failed:", parsed.error);
-    return [];
+    throw new BffRequestError(502, {
+      code: "BACKEND_RESPONSE_INVALID",
+      message: "Format data monitoring IoT dari server tidak valid.",
+    });
   }
 
   return parsed.data.items;

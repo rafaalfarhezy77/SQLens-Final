@@ -49,4 +49,17 @@ describe("SqlEditor", () => {
     await user.click(screen.getByRole("button", { name: "Reset" }));
     expect(push).toHaveBeenCalledWith("/dashboard/playground");
   });
+
+  it("synchronizes editor text when initialQuery changes", () => {
+    const { rerender } = render(
+      <SqlEditor initialQuery="SELECT * FROM students;" />,
+    );
+    const editor = screen.getByLabelText(
+      "Editor Kode SQL",
+    ) as HTMLTextAreaElement;
+    expect(editor.value).toBe("SELECT * FROM students;");
+
+    rerender(<SqlEditor initialQuery="SELECT * FROM products;" />);
+    expect(editor.value).toBe("SELECT * FROM products;");
+  });
 });

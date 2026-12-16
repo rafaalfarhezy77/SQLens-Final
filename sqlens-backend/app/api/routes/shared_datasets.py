@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import TrustedUser, require_role, require_trusted_user
@@ -48,7 +49,7 @@ def upload_shared_csv(
     current_user: CurrentLecturer,
     session: DatabaseSession,
 ) -> SharedDatasetDetailResponse:
-    user_record = session.query(User).filter(User.id == current_user.user_id).first()
+    user_record = session.scalar(select(User).where(User.id == current_user.user_id))
     author_name = user_record.name if user_record else "Dosen Pengampu"
 
     files = [(item.filename, item.content) for item in payload.files]
@@ -72,7 +73,7 @@ def upload_shared_sql(
     current_user: CurrentLecturer,
     session: DatabaseSession,
 ) -> SharedDatasetDetailResponse:
-    user_record = session.query(User).filter(User.id == current_user.user_id).first()
+    user_record = session.scalar(select(User).where(User.id == current_user.user_id))
     author_name = user_record.name if user_record else "Dosen Pengampu"
 
     return service.create_shared_dataset_from_sql(

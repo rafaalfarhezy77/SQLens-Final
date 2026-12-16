@@ -47,3 +47,25 @@ class QueryExecutionPolicyTests(unittest.TestCase):
                 "CREATE FUNCTION evil() RETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;"
             )
         self.assertEqual(ctx_fn.exception.code, "FORBIDDEN_SQL_IN_CUSTOM_DATASET")
+
+    def test_accepts_read_only_cte_with_select(self) -> None:
+        cte_query = (
+            "WITH HighScores AS (SELECT * FROM scores WHERE score >= 85) "
+            "SELECT s.name, hs.score FROM students s JOIN HighScores hs ON s.id = hs.student_id;"
+        )
+        self.assertEqual(validate_read_only_query(cte_query), cte_query.rstrip(";"))
+
+    def test_rejects_modifying_cte_and_non_select(self) -> None:
+        with self.assertRaises(PublicApiError) as ctx_mod:
+            validate_read_only_query(
+                "WITH deleted AS (DELETE FROM students RETURNING *) SELECT * FROM deleted;"
+            )
+        self.assertEqual(ctx_mod.exception.code, "READ_ONLY_POLICY_VIOLATION")
+
+        with self.assertRaises(PublicApiError) as ctx_non_select:
+            validate_read_only_query("EXPLAIN SELECT * FROM students;")
+        self.assertEqual(ctx_non_select.exception.code, "SELECT_ONLY_POLICY")
+
+    def test_allows_keyword_inside_string_literal_or_column_name(self) -> None:
+        query = "SELECT updated_at FROM orders WHERE name = 'Grant';"
+        self.assertEqual(validate_read_only_query(query), query.rstrip(";"))

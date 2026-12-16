@@ -20,12 +20,19 @@ export async function getSharedDatasets(): Promise<SharedDataset[]> {
   });
 
   if (!response.ok) {
-    return [];
+    throw new BffRequestError(response.status, {
+      code: "SHARED_DATASETS_FETCH_FAILED",
+      message: "Daftar dataset kelas bersama tidak dapat dimuat.",
+    });
   }
 
   const parsed = sharedDatasetListSchema.safeParse(response.body);
   if (!parsed.success) {
-    return [];
+    console.error("Shared dataset list schema validation failed:", parsed.error);
+    throw new BffRequestError(502, {
+      code: "BACKEND_RESPONSE_INVALID",
+      message: "Format daftar dataset bersama dari server tidak valid.",
+    });
   }
 
   return parsed.data.items;
@@ -52,7 +59,11 @@ export async function getSharedDatasetDetail(
 
   const parsed = sharedDatasetDetailSchema.safeParse(response.body);
   if (!parsed.success) {
-    return null;
+    console.error("Shared dataset detail schema validation failed:", parsed.error);
+    throw new BffRequestError(502, {
+      code: "BACKEND_RESPONSE_INVALID",
+      message: "Format detail dataset bersama dari server tidak valid.",
+    });
   }
 
   return parsed.data;
@@ -71,10 +82,14 @@ export async function uploadSharedCsv(
   );
 
   if (!response.ok) {
-    const errorBody = response.body as { message?: string; code?: string };
+    const errorBody = response.body as {
+      message?: string;
+      code?: string;
+    } | null;
     throw new BffRequestError(response.status, {
-      code: errorBody.code || "UPLOAD_SHARED_CSV_FAILED",
-      message: errorBody.message || "Gagal mengunggah file CSV dataset bersama.",
+      code: errorBody?.code || "UPLOAD_SHARED_CSV_FAILED",
+      message:
+        errorBody?.message || "Gagal mengunggah file CSV dataset bersama.",
     });
   }
 
@@ -102,10 +117,14 @@ export async function uploadSharedSql(
   );
 
   if (!response.ok) {
-    const errorBody = response.body as { message?: string; code?: string };
+    const errorBody = response.body as {
+      message?: string;
+      code?: string;
+    } | null;
     throw new BffRequestError(response.status, {
-      code: errorBody.code || "UPLOAD_SHARED_SQL_FAILED",
-      message: errorBody.message || "Gagal mengunggah skrip SQL dataset bersama.",
+      code: errorBody?.code || "UPLOAD_SHARED_SQL_FAILED",
+      message:
+        errorBody?.message || "Gagal mengunggah skrip SQL dataset bersama.",
     });
   }
 
@@ -137,10 +156,13 @@ export async function deleteSharedDataset(datasetId: string): Promise<void> {
   );
 
   if (!response.ok && response.status !== 204) {
-    const errorBody = response.body as { message?: string; code?: string };
+    const errorBody = response.body as {
+      message?: string;
+      code?: string;
+    } | null;
     throw new BffRequestError(response.status, {
-      code: errorBody.code || "DELETE_FAILED",
-      message: errorBody.message || "Gagal menghapus dataset bersama.",
+      code: errorBody?.code || "DELETE_FAILED",
+      message: errorBody?.message || "Gagal menghapus dataset bersama.",
     });
   }
 }

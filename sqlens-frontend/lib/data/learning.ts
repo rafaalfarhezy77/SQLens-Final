@@ -4,8 +4,8 @@ export interface LessonModule {
   id: string;
   slug: string;
   title: string;
-  difficulty: "Dasar" | "Menengah" | "Lanjutan";
-  status: "Selesai" | "Sedang Berjalan" | "Terkunci";
+  difficulty: "Dasar" | "Menengah" | "Lanjut";
+  status: "Selesai" | "Sedang Berjalan" | "Belum Dimulai";
   progressPercent: number;
   description: string;
   overview: string;
@@ -20,8 +20,8 @@ export const LEARNING_MODULES: LessonModule[] = [
     slug: "sql-fundamentals",
     title: "Fondasi Sintaksis & Proyeksi Kolom (SELECT)",
     difficulty: "Dasar",
-    status: "Selesai",
-    progressPercent: 100,
+    status: "Belum Dimulai",
+    progressPercent: 0,
     description:
       "Mempelajari struktur deklaratif SQL, proyeksi kolom, penggunaan alias (AS), dan evaluasi ekspresi.",
     overview:
@@ -41,8 +41,8 @@ export const LEARNING_MODULES: LessonModule[] = [
     slug: "filtering-where",
     title: "Filtering Baris & Predikat Logika (WHERE)",
     difficulty: "Dasar",
-    status: "Selesai",
-    progressPercent: 100,
+    status: "Belum Dimulai",
+    progressPercent: 0,
     description:
       "Memahami evaluasi predikat kondisi boolean per baris: operator perbandingan, AND, OR, dan NOT.",
     overview:
@@ -63,8 +63,8 @@ export const LEARNING_MODULES: LessonModule[] = [
     slug: "sql-joins",
     title: "Relasi Multi-Tabel & Operasi JOIN",
     difficulty: "Menengah",
-    status: "Sedang Berjalan",
-    progressPercent: 75,
+    status: "Belum Dimulai",
+    progressPercent: 0,
     description:
       "Menghubungkan data dari tabel terpisah melalui kecocokan Foreign Key dengan INNER JOIN dan OUTER JOIN.",
     overview:
@@ -85,8 +85,8 @@ export const LEARNING_MODULES: LessonModule[] = [
     slug: "aggregations",
     title: "Agregasi Data & Pengelompokan (GROUP BY & HAVING)",
     difficulty: "Menengah",
-    status: "Terkunci",
-    progressPercent: 30,
+    status: "Belum Dimulai",
+    progressPercent: 0,
     description:
       "Menggunakan fungsi agregat (COUNT, AVG, SUM, MIN, MAX) serta penyaringan grup menggunakan klausa HAVING.",
     overview:
@@ -106,8 +106,8 @@ export const LEARNING_MODULES: LessonModule[] = [
     id: "MOD-05",
     slug: "subqueries",
     title: "Subquery & Common Table Expressions (CTE)",
-    difficulty: "Lanjutan",
-    status: "Terkunci",
+    difficulty: "Lanjut",
+    status: "Belum Dimulai",
     progressPercent: 0,
     description:
       "Menulis query bersarang (nested subqueries), correlated subqueries, dan modularisasi kueri dengan CTE WITH.",

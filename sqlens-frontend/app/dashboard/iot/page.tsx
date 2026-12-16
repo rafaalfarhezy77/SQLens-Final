@@ -6,9 +6,11 @@ import { getLatestIoTReadings } from "@/lib/api/server/iot";
 export default async function IoTPage() {
   await requireSession();
   let readings: Awaited<ReturnType<typeof getLatestIoTReadings>> = [];
+  let fetchError = false;
   try {
     readings = await getLatestIoTReadings();
   } catch (error) {
+    fetchError = true;
     console.error("Failed to load IoT readings:", error);
   }
 
@@ -19,13 +21,26 @@ export default async function IoTPage() {
         badge="TELEMETRI AKTIF"
         description="Monitoring pembacaan sensor IoT lingkungan pembelajaran dari database dan perangkat live."
       />
-      <div className="border-3 border-[#111111] bg-[#D4F4DD] p-4 shadow-[3px_3px_0_#111111] text-xs font-mono font-bold flex items-center gap-2">
-        <span className="w-2.5 h-2.5 bg-[#00A854] border border-[#111111] inline-block" />
-        <span>
-          PIPELINE IOT AKTIF — Data telemetri sensor terhubung ke backend
-          FastAPI dan PostgreSQL.
-        </span>
-      </div>
+      {fetchError ? (
+        <div
+          role="alert"
+          className="border-3 border-[#FF5A5F] bg-red-50 p-4 shadow-[3px_3px_0_#FF5A5F] text-xs font-mono font-bold text-[#FF5A5F] flex items-center gap-2"
+        >
+          <span className="w-2.5 h-2.5 bg-[#FF5A5F] border border-[#111111] inline-block" />
+          <span>
+            KONEKSI PIPELINE IOT TERGANGGU — Data telemetri sensor belum dapat
+            dimuat dari backend FastAPI.
+          </span>
+        </div>
+      ) : (
+        <div className="border-3 border-[#111111] bg-[#D4F4DD] p-4 shadow-[3px_3px_0_#111111] text-xs font-mono font-bold flex items-center gap-2">
+          <span className="w-2.5 h-2.5 bg-[#00A854] border border-[#111111] inline-block" />
+          <span>
+            PIPELINE IOT AKTIF — Data telemetri sensor terhubung ke backend
+            FastAPI dan PostgreSQL.
+          </span>
+        </div>
+      )}
       <section className="overflow-x-auto border-3 border-[#111111] shadow-[5px_5px_0_#111111] bg-white">
         <table className="w-full text-left font-mono text-xs border-collapse">
           <thead className="bg-[#FFF3A3] border-b-2 border-[#111111]">

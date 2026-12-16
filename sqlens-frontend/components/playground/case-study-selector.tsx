@@ -8,14 +8,12 @@ import type { SharedDataset } from "@/lib/api/contracts/shared-datasets";
 interface CaseStudySelectorProps {
   studyCases: StudyCaseSummary[];
   sharedDatasets?: SharedDataset[];
-  hasCustomDataset?: boolean;
   activeCaseId: string;
 }
 
 export function CaseStudySelector({
   studyCases,
   sharedDatasets = [],
-  hasCustomDataset = false,
   activeCaseId,
 }: CaseStudySelectorProps) {
   const router = useRouter();
@@ -38,7 +36,6 @@ export function CaseStudySelector({
   };
 
   const activeSharedId = searchParams.get("shared");
-  const isCustomMode = searchParams.get("custom") === "1";
 
   const getIcon = (id: string) => {
     switch (id) {
@@ -56,9 +53,9 @@ export function CaseStudySelector({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label className="text-xs font-black uppercase tracking-wider text-[#111111] flex items-center gap-2">
+        <p className="text-xs font-black uppercase tracking-wider text-[#111111] flex items-center gap-2">
           <span>PILIH STUDI KASUS & DATABASE</span>
-        </label>
+        </p>
         <span className="text-[11px] font-mono font-bold text-[#666666]">
           {studyCases.length} Kasus Bawaan {sharedDatasets.length > 0 ? `• ${sharedDatasets.length} Dataset Dosen` : ""}
         </span>
@@ -66,7 +63,7 @@ export function CaseStudySelector({
 
       <div className="flex flex-wrap gap-2">
         {studyCases.map((cs) => {
-          const isActive = !activeSharedId && !isCustomMode && activeCaseId === cs.id;
+          const isActive = !activeSharedId && activeCaseId === cs.id;
           return (
             <button
               key={cs.id}

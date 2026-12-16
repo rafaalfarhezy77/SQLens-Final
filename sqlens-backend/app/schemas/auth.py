@@ -22,7 +22,11 @@ class LoginRequest(BaseModel):
 
 
 class RegisterRequest(LoginRequest):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, populate_by_name=True)
+
     name: str = Field(min_length=2, max_length=120)
+    role: Role = "mahasiswa"
+    invite_code: str | None = Field(default=None, max_length=128, alias="inviteCode")
 
 
 class AuthenticatedUserResponse(BaseModel):

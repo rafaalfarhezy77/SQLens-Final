@@ -20,7 +20,11 @@ import { BffRequestError } from "@/lib/api/server/errors";
 import type { QueryExecutionSuccessResponse } from "@/lib/api/contracts/query-execution";
 import type { EducationalDataset } from "@/lib/api/contracts/datasets";
 import type { CustomDatasetInfo } from "@/lib/api/contracts/custom-dataset";
-import type { StudyCaseSummary, StudyCaseDetail } from "@/lib/api/contracts/study-cases";
+import {
+  toDatasetTables,
+  type StudyCaseSummary,
+  type StudyCaseDetail,
+} from "@/lib/api/contracts/study-cases";
 import type { SharedDataset, SharedDatasetDetail } from "@/lib/api/contracts/shared-datasets";
 
 export const metadata: Metadata = {
@@ -113,6 +117,9 @@ export default async function PlaygroundPage({
     label: sq.title,
     query: sq.query,
   }));
+  const studyCaseTables = activeCaseDetail
+    ? toDatasetTables(activeCaseDetail.tables)
+    : undefined;
 
   return (
     <div className="space-y-8">
@@ -165,7 +172,6 @@ export default async function PlaygroundPage({
         <CaseStudySelector
           studyCases={studyCases}
           sharedDatasets={sharedDatasets}
-          hasCustomDataset={customDataset?.has_custom_dataset}
           activeCaseId={activeCaseId}
         />
       )}
@@ -193,7 +199,7 @@ export default async function PlaygroundPage({
           <DatasetPreview
             educationalDataset={dataset}
             initialCustomDataset={customDataset}
-            studyCaseTables={activeCaseDetail?.tables}
+            studyCaseTables={studyCaseTables}
             studyCaseTitle={activeCaseDetail?.title}
             sharedDatasetTables={activeSharedDetail?.tables}
             sharedDatasetTitle={activeSharedDetail?.title}

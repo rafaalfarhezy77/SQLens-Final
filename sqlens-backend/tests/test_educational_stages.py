@@ -1,3 +1,4 @@
+from decimal import Decimal
 import unittest
 
 from app.services.educational_stages import build_educational_stages
@@ -66,3 +67,17 @@ class EducationalStageTests(unittest.TestCase):
         self.assertEqual(stages[2]["nodeType"], "HAVING")
         self.assertEqual(stages[4]["nodeType"], "ORDER_BY")
         self.assertEqual(stages[5]["nodeType"], "LIMIT")
+
+    def test_decimal_values_serialize_as_float_in_row_evaluations(self) -> None:
+        class DecimalFakeSession:
+            def execute(self, statement: object) -> FakeResult:
+                del statement
+                return FakeResult([{"id": 1, "price": Decimal("15000000.00")}])
+
+        stages = build_educational_stages(
+            DecimalFakeSession(),  # type: ignore[arg-type]
+            query="SELECT id, price FROM products",
+            final_rows=[{"id": 1, "price": 15000000.0}],
+        )
+        from_stage = stages[0]
+        self.assertIsInstance(from_stage["rowEvaluations"][0]["data"]["price"], float)

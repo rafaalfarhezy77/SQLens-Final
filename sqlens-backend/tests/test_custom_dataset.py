@@ -224,3 +224,20 @@ class TestCustomDatasetEndpoints:
         )
         assert res_sql["status_code"] == 400
         assert res_sql["json"]["code"] == "FORBIDDEN_SQL_IN_CUSTOM_DATASET"
+
+    def test_upload_invalid_sql_returns_400_and_cleans_schema(self) -> None:
+        user_id = str(uuid4())
+        headers = make_bff_headers(user_id)
+
+        res = sync_request(
+            "POST",
+            "/v1/datasets/custom/upload-sql",
+            json_data={"sql": "CREATE TABLE broken (id INT, );"},
+            headers=headers,
+        )
+        assert res["status_code"] == 400
+        assert res["json"]["code"] == "SQL_EXECUTION_ERROR"
+
+        status_res = sync_request("GET", "/v1/datasets/custom", headers=headers)
+        assert status_res["status_code"] == 200
+        assert status_res["json"]["has_custom_dataset"] is False

@@ -1,6 +1,26 @@
 import Link from "next/link";
+import type { LessonModule } from "@/lib/data/learning";
 
-export function ContinueLearningCard() {
+export interface ContinueLearningCardProps {
+  module: LessonModule;
+  completedCount: number;
+  totalModules: number;
+}
+
+export function ContinueLearningCard({
+  module,
+  completedCount,
+  totalModules,
+}: ContinueLearningCardProps) {
+  const statusBadge =
+    module.status === "Selesai"
+      ? "ALL MODULES COMPLETED"
+      : module.status === "Sedang Berjalan"
+        ? "IN PROGRESS"
+        : "NEXT UP";
+  const overallPercent =
+    totalModules > 0 ? Math.round((completedCount / totalModules) * 100) : 0;
+
   return (
     <section
       id="continue"
@@ -10,10 +30,10 @@ export function ContinueLearningCard() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <span className="neo-badge neo-badge-dark text-[10px]">
-            IN PROGRESS
+            {statusBadge}
           </span>
           <span className="font-mono text-xs font-bold text-[#666666]">
-            MODUL 04
+            {module.id}
           </span>
         </div>
 
@@ -25,25 +45,29 @@ export function ContinueLearningCard() {
             CONTINUE LEARNING
           </h2>
           <h3 className="text-2xl font-black uppercase tracking-tight text-[#111111] mt-1">
-            JOIN FUNDAMENTALS
+            {module.title}
           </h3>
           <span className="font-mono text-xs font-bold text-[#444444] block mt-0.5">
-            INNER JOIN &amp; Condition Matching
+            Tingkat: {module.difficulty}
           </span>
         </div>
 
         <p className="text-xs sm:text-sm text-[#222222] font-medium leading-relaxed">
-          Pelajari bagaimana dua tabel dihubungkan menggunakan primary key dan
-          foreign key, lalu lihat bagaimana JOIN mengubah hasil query.
+          {module.description}
         </p>
 
         <div className="p-3 bg-white border-2 border-[#111111] space-y-1.5 shadow-[2px_2px_0_#111111]">
           <div className="flex items-center justify-between text-xs font-mono font-bold">
-            <span>3 / 5 steps completed</span>
-            <span>60%</span>
+            <span>
+              {completedCount} / {totalModules} modul selesai
+            </span>
+            <span>{overallPercent}%</span>
           </div>
           <div className="w-full h-2.5 bg-[#F7F7F2] border border-[#111111]">
-            <div className="h-full bg-[#FFD600]" style={{ width: "60%" }} />
+            <div
+              className="h-full bg-[#FFD600]"
+              style={{ width: `${overallPercent}%` }}
+            />
           </div>
         </div>
       </div>
@@ -51,13 +75,13 @@ export function ContinueLearningCard() {
       {/* Card Action Buttons */}
       <div className="pt-4 border-t-2 border-[#111111] space-y-2.5">
         <Link
-          href="/dashboard/playground"
+          href={`/dashboard/learning/${module.slug}`}
           className="neo-btn text-xs py-2.5 px-4 w-full text-center"
         >
           CONTINUE LESSON &rarr;
         </Link>
         <Link
-          href="/dashboard/playground"
+          href={`/dashboard/playground?q=${encodeURIComponent(module.sampleQuery)}`}
           className="neo-btn neo-btn-white text-xs py-2 px-4 w-full text-center"
         >
           PRACTICE QUERY

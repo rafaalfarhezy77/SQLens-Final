@@ -42,7 +42,13 @@ services:
       DATABASE_PORT: 5432
       BFF_SHARED_SECRET: ${BFF_SHARED_SECRET:?BFF_SHARED_SECRET must be set to a random 32+ char secret}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set to a random 32+ char secret}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-10080}
       IOT_API_KEY: ${IOT_API_KEY:-}
+      LECTURER_INVITE_CODE: ${LECTURER_INVITE_CODE:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      SQLENS_AI_MODEL: ${SQLENS_AI_MODEL:-deepseek/deepseek-chat}
+      SQLENS_AI_BASE_URL: ${SQLENS_AI_BASE_URL:-https://openrouter.ai/api/v1/chat/completions}
       SQL_STATEMENT_TIMEOUT_MS: ${SQL_STATEMENT_TIMEOUT_MS:-3000}
     ports:
       - "${BACKEND_PORT:-8000}:8000"

@@ -1,11 +1,7 @@
-import csv
-import io
-import re
 from uuid import uuid4
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.core.errors import PublicApiError
 from app.models.shared_dataset import SharedDataset
 from app.schemas.datasets import DatasetTableResponse
@@ -14,13 +10,10 @@ from app.schemas.shared_dataset import (
     SharedDatasetResponse,
 )
 from app.services.custom_dataset import (
-    MAX_CONTENT_BYTES,
-    MAX_ROWS_PER_TABLE,
-    MAX_TABLES,
     _json_value,
-    cast_value,
-    infer_column_type,
-    sanitize_identifier,
+    create_tables_from_parsed_csv,
+    execute_dataset_sql_in_schema,
+    parse_csv_files,
     validate_dataset_sql_statements,
 )
 
@@ -69,12 +62,12 @@ class SharedDatasetService:
         return tables
 
     def list_shared_datasets(self, session: Session) -> list[SharedDatasetResponse]:
-        records = (
-            session.query(SharedDataset)
-            .filter(SharedDataset.is_active == True)  # noqa: E712
+        stmt = (
+            select(SharedDataset)
+            .where(SharedDataset.is_active == True)  # noqa: E712
             .order_by(SharedDataset.created_at.desc())
-            .all()
         )
+        records = list(session.scalars(stmt).all())
         return [
             SharedDatasetResponse(
                 id=r.id,
@@ -93,10 +86,10 @@ class SharedDatasetService:
     def get_shared_dataset_detail(
         self, session: Session, dataset_id: str
     ) -> SharedDatasetDetailResponse:
-        record = (
-            session.query(SharedDataset)
-            .filter(SharedDataset.id == dataset_id, SharedDataset.is_active == True)  # noqa: E712
-            .first()
+        record = session.scalar(
+            select(SharedDataset).where(
+                SharedDataset.id == dataset_id, SharedDataset.is_active == True  # noqa: E712
+            )
         )
         if not record:
             raise PublicApiError(
@@ -122,10 +115,10 @@ class SharedDatasetService:
     def get_schema_for_shared_dataset(
         self, session: Session, dataset_id: str
     ) -> str | None:
-        record = (
-            session.query(SharedDataset)
-            .filter(SharedDataset.id == dataset_id, SharedDataset.is_active == True)  # noqa: E712
-            .first()
+        record = session.scalar(
+            select(SharedDataset).where(
+                SharedDataset.id == dataset_id, SharedDataset.is_active == True  # noqa: E712
+            )
         )
         return record.schema_name if record else None
 
@@ -139,122 +132,16 @@ class SharedDatasetService:
         description: str,
         files: list[tuple[str, str]],
     ) -> SharedDatasetDetailResponse:
-        if not files:
-            raise PublicApiError(
-                status_code=400,
-                code="NO_FILES_PROVIDED",
-                message="Setidaknya satu file CSV harus diunggah.",
-            )
-        if len(files) > MAX_TABLES:
-            raise PublicApiError(
-                status_code=400,
-                code="EXCEEDED_MAX_TABLES",
-                message=f"Jumlah tabel maksimum yang diperbolehkan adalah {MAX_TABLES}.",
-            )
+        parsed_tables, ordered_table_names = parse_csv_files(files)
 
         dataset_id = str(uuid4())
         short_id = dataset_id.replace("-", "")[:12]
         schema = f"shared_{short_id}"
 
-        parsed_tables = []
-        used_table_names: set[str] = set()
-
-        for filename, content_str in files:
-            if len(content_str.encode("utf-8")) > MAX_CONTENT_BYTES:
-                raise PublicApiError(
-                    status_code=400,
-                    code="FILE_TOO_LARGE",
-                    message=f"Ukuran file {filename} melebihi batas maksimum 2 MB.",
-                )
-
-            cleaned_content = content_str.lstrip("\ufeff")
-            reader = csv.reader(io.StringIO(cleaned_content))
-            try:
-                headers = next(reader, None)
-            except Exception as e:
-                raise PublicApiError(
-                    status_code=400,
-                    code="INVALID_CSV",
-                    message=f"File {filename} bukan format CSV yang valid.",
-                ) from e
-
-            if not headers:
-                raise PublicApiError(
-                    status_code=400,
-                    code="EMPTY_CSV",
-                    message=f"File {filename} tidak memiliki baris header atau kosong.",
-                )
-
-            raw_base_name = filename.rsplit(".", 1)[0]
-            table_name = sanitize_identifier(raw_base_name, prefix="tabel")
-            base_tname = table_name
-            counter = 1
-            while table_name in used_table_names:
-                table_name = f"{base_tname}_{counter}"
-                counter += 1
-            used_table_names.add(table_name)
-
-            col_names: list[str] = []
-            used_cols: set[str] = set()
-            for i, h in enumerate(headers):
-                cname = sanitize_identifier(h, prefix=f"col_{i+1}")
-                base_cname = cname
-                c_idx = 1
-                while cname in used_cols:
-                    cname = f"{base_cname}_{c_idx}"
-                    c_idx += 1
-                used_cols.add(cname)
-                col_names.append(cname)
-
-            rows_data: list[list[str]] = []
-            for row in reader:
-                if len(rows_data) >= MAX_ROWS_PER_TABLE:
-                    break
-                padded = row[: len(col_names)] + [""] * max(
-                    0, len(col_names) - len(row)
-                )
-                rows_data.append(padded)
-
-            col_types: list[str] = []
-            for col_idx in range(len(col_names)):
-                col_vals = [r[col_idx] for r in rows_data]
-                col_types.append(infer_column_type(col_vals))
-
-            parsed_tables.append(
-                {
-                    "table_name": table_name,
-                    "columns": col_names,
-                    "types": col_types,
-                    "rows": rows_data,
-                }
-            )
-
         session.execute(text(f'CREATE SCHEMA "{schema}"'))
+        create_tables_from_parsed_csv(session, schema, parsed_tables)
 
-        for tbl in parsed_tables:
-            tname = tbl["table_name"]
-            col_defs = ", ".join(
-                f'"{cname}" {ctype}'
-                for cname, ctype in zip(tbl["columns"], tbl["types"])
-            )
-            create_sql = f'CREATE TABLE "{schema}"."{tname}" ({col_defs})'
-            session.execute(text(create_sql))
-
-            if tbl["rows"]:
-                cols_str = ", ".join(f'"{c}"' for c in tbl["columns"])
-                placeholders = ", ".join(f":p_{i}" for i in range(len(tbl["columns"])))
-                insert_sql = text(
-                    f'INSERT INTO "{schema}"."{tname}" ({cols_str}) VALUES ({placeholders})'
-                )
-
-                for r in tbl["rows"]:
-                    params = {
-                        f"p_{i}": cast_value(r[i], tbl["types"][i])
-                        for i in range(len(tbl["columns"]))
-                    }
-                    session.execute(insert_sql, params)
-
-        table_names_str = ",".join(used_table_names)
+        table_names_str = ",".join(ordered_table_names)
         record = SharedDataset(
             id=dataset_id,
             title=title.strip(),
@@ -274,7 +161,7 @@ class SharedDatasetService:
             title=record.title,
             description=record.description,
             schemaName=record.schema_name,
-            tableNames=list(used_table_names),
+            tableNames=ordered_table_names,
             createdBy=record.created_by,
             createdByName=record.created_by_name,
             isActive=record.is_active,
@@ -301,42 +188,12 @@ class SharedDatasetService:
         schema = f"shared_{short_id}"
 
         session.execute(text(f'CREATE SCHEMA "{schema}"'))
-
-        try:
-            timeout_ms = get_settings().sql_statement_timeout_ms
-            session.execute(text(f"SET LOCAL statement_timeout = '{timeout_ms}ms'"))
-            session.execute(text(f'SET search_path = "{schema}"'))
-            for stmt in validated_statements:
-                session.execute(text(stmt))
-            t_count = session.execute(
-                text(
-                    "SELECT count(*) FROM information_schema.tables "
-                    "WHERE table_schema = :schema AND table_type = 'BASE TABLE'"
-                ),
-                {"schema": schema},
-            ).scalar()
-            if (t_count or 0) > MAX_TABLES:
-                session.rollback()
-                session.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
-                session.commit()
-                raise PublicApiError(
-                    status_code=400,
-                    code="EXCEEDED_MAX_TABLES",
-                    message=f"Jumlah tabel melebihi batas maksimum {MAX_TABLES}.",
-                )
-            session.execute(text('SET search_path = "public"'))
-        except PublicApiError:
-            raise
-        except Exception as e:
-            session.rollback()
-            session.execute(text('SET search_path = "public"'))
-            session.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
-            session.commit()
-            raise PublicApiError(
-                status_code=400,
-                code="SQL_EXECUTION_ERROR",
-                message="Gagal menjalankan skrip SQL pada dataset bersama. Periksa sintaks CREATE TABLE dan INSERT INTO Anda.",
-            ) from e
+        execute_dataset_sql_in_schema(
+            session,
+            schema,
+            validated_statements,
+            error_message="Gagal menjalankan skrip SQL pada dataset bersama. Periksa sintaks CREATE TABLE dan INSERT INTO Anda.",
+        )
 
         tables = self._get_schema_tables(session, schema)
         table_names_str = ",".join(t.name for t in tables)
@@ -368,10 +225,11 @@ class SharedDatasetService:
         )
 
     def delete_shared_dataset(
-        self, session: Session, dataset_id: str, user_id: str, user_role: str
+        self, session: Session, dataset_id: str, user_id: str, user_role: str = "dosen"
     ) -> None:
-        record = (
-            session.query(SharedDataset).filter(SharedDataset.id == dataset_id).first()
+        del user_role
+        record = session.scalar(
+            select(SharedDataset).where(SharedDataset.id == dataset_id)
         )
         if not record:
             raise PublicApiError(
@@ -380,7 +238,7 @@ class SharedDatasetService:
                 message=f"Dataset bersama dengan ID '{dataset_id}' tidak ditemukan.",
             )
 
-        if record.created_by != user_id and user_role != "dosen":
+        if record.created_by != user_id:
             raise PublicApiError(
                 status_code=403,
                 code="FORBIDDEN",

@@ -24,10 +24,44 @@ export async function listMaterialsForCurrentUser(): Promise<Material[]> {
 
   const parsed = materialListResponseSchema.safeParse(response.body);
   if (!parsed.success) {
-    return [];
+    console.error("Materials list schema validation failed:", parsed.error);
+    throw new BffRequestError(502, {
+      code: "BACKEND_RESPONSE_INVALID",
+      message: "Format daftar materi dari server tidak valid.",
+    });
   }
 
   return parsed.data.items;
+}
+
+export async function getMaterialByIdForCurrentUser(
+  id: string,
+): Promise<Material | null> {
+  const parsedId = uuidSchema.safeParse(id);
+  if (!parsedId.success) {
+    return null;
+  }
+
+  const response = await callAuthenticatedFastApi(
+    `/v1/materials/${encodeURIComponent(parsedId.data)}`,
+    {
+      method: "GET",
+    },
+  );
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const parsed = materialSchema.safeParse(response.body);
+  if (!parsed.success) {
+    console.error("Material detail schema validation failed:", parsed.error);
+    throw new BffRequestError(502, {
+      code: "BACKEND_RESPONSE_INVALID",
+      message: "Format detail materi dari server tidak valid.",
+    });
+  }
+  return parsed.data;
 }
 
 export async function createMaterialForCurrentUser(

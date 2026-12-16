@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Terminal, Play, RotateCcw, AlertCircle, Loader2 } from "lucide-react";
 import { queryInputSchema } from "@/lib/schemas/query";
@@ -41,6 +41,11 @@ export function SqlEditor({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  useEffect(() => {
+    setQuery(currentQueryFromUrl);
+    setError(null);
+  }, [currentQueryFromUrl]);
+
   const activePresets = presets && presets.length > 0 ? presets : DEFAULT_PRESETS;
 
   const handleExecute = (e?: React.FormEvent) => {
@@ -75,7 +80,12 @@ export function SqlEditor({
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
       params.delete("q");
-      router.push(`/dashboard/playground?${params.toString()}`);
+      const queryString = params.toString();
+      router.push(
+        queryString
+          ? `/dashboard/playground?${queryString}`
+          : "/dashboard/playground",
+      );
     });
   };
 

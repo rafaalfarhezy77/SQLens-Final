@@ -19,6 +19,7 @@ from app.main import app
 from app.schemas.ai_tutor import AiTutorRequest, AiTutorResponse
 from app.schemas.auth import RegisterRequest
 from app.services.ai_tutor import AiTutorService
+from app.services.auth import AuthService
 
 
 def test_jwt_token_creation_and_decoding():
@@ -79,17 +80,44 @@ def test_require_role_authorization_enforcement():
     assert exc_bff.value.code == "FORBIDDEN"
 
 
-def test_register_request_rejects_client_role():
+def test_register_dosen_requires_valid_invite_code(monkeypatch: pytest.MonkeyPatch):
     with pytest.raises(ValidationError):
         RegisterRequest(
-            name="Student Escalate",
+            name="Admin Escalate",
             email="escalate@example.com",
+            password="Password123!",
+            role="admin",  # type: ignore[arg-type]
+        )
+
+    service = AuthService()
+    monkeypatch.setenv("LECTURER_INVITE_CODE", "")
+    with pytest.raises(PublicApiError) as disabled_exc:
+        service.register_user(
+            MagicMock(),
+            name="Dr. Dosen",
+            email="dosen@example.com",
             password="Password123!",
             role="dosen",
         )
+    assert disabled_exc.value.status_code == 403
+    assert disabled_exc.value.code == "LECTURER_REGISTRATION_DISABLED"
+
+    monkeypatch.setenv("LECTURER_INVITE_CODE", "INVITE-123")
+    with pytest.raises(PublicApiError) as invalid_exc:
+        service.register_user(
+            MagicMock(),
+            name="Dr. Dosen",
+            email="dosen@example.com",
+            password="Password123!",
+            role="dosen",
+            invite_code="WRONG",
+        )
+    assert invalid_exc.value.status_code == 403
+    assert invalid_exc.value.code == "INVALID_INVITE_CODE"
 
 
-def test_ai_tutor_fallback_scenarios():
+def test_ai_tutor_fallback_scenarios(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")
     service = AiTutorService()
 
     # 1. Filter / WHERE scenario
@@ -171,7 +199,8 @@ async def asgi_request(
     }
 
 
-def test_ai_tutor_api_endpoint_with_bearer_token():
+def test_ai_tutor_api_endpoint_with_bearer_token(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")
     token = create_access_token(user_id="test_user_mobile", role="mahasiswa")
     headers = {"Authorization": f"Bearer {token}"}
     payload = {

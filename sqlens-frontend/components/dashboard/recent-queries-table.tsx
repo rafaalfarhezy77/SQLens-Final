@@ -16,38 +16,9 @@ export function RecentQueriesTable({
     "ALL",
   );
 
-  // Seed default activities if empty
-  const defaultItems: RecentActivityItem[] = [
-    {
-      id: "q-1",
-      query:
-        "SELECT name, score FROM students JOIN scores ON students.id = scores.student_id WHERE score >= 80;",
-      action: "JOIN & Filter",
-      status: "success",
-      duration: "12ms",
-      timestamp: "10 menit lalu",
-    },
-    {
-      id: "q-2",
-      query: "SELECT department, COUNT(*) FROM students GROUP BY department;",
-      action: "Aggregation",
-      status: "success",
-      duration: "18ms",
-      timestamp: "1 jam lalu",
-    },
-    {
-      id: "q-3",
-      query: "SELECT * FROM students WHERE score > 100;",
-      action: "Logic Filter",
-      status: "error",
-      duration: "8ms",
-      timestamp: "Kemarin",
-    },
-  ];
-
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const items = initialActivities.length > 0 ? initialActivities : defaultItems;
+  const items = initialActivities;
 
   const filteredItems = items.filter((item) => {
     if (filter === "ALL") return true;
@@ -139,7 +110,22 @@ export function RecentQueriesTable({
             {displayedItems.length === 0 ? (
               <tr>
                 <td colSpan={5} className="p-6 text-center text-[#777777]">
-                  Tidak ada query yang sesuai dengan filter ini.
+                  {items.length === 0 ? (
+                    <div className="space-y-2">
+                      <p>
+                        Belum ada riwayat eksekusi query. Coba jalankan query di{" "}
+                        <Link
+                          href="/dashboard/playground"
+                          className="font-bold text-[#111111] underline"
+                        >
+                          SQL Playground
+                        </Link>
+                        .
+                      </p>
+                    </div>
+                  ) : (
+                    "Tidak ada query yang sesuai dengan filter ini."
+                  )}
                 </td>
               </tr>
             ) : (

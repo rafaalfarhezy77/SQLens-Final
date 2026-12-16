@@ -4,6 +4,10 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { DatasetPreview } from "@/components/playground/dataset-preview";
 import type { EducationalDataset } from "@/lib/api/contracts/datasets";
 import type { CustomDatasetInfo } from "@/lib/api/contracts/custom-dataset";
+import {
+  toDatasetTables,
+  type StudyCaseTable,
+} from "@/lib/api/contracts/study-cases";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -83,5 +87,28 @@ describe("DatasetPreview Component", () => {
 
     expect(screen.getByText("Belum Ada Database Kustom")).toBeDefined();
     expect(screen.getByText("Unggah Database Sekarang")).toBeDefined();
+  });
+
+  it("renders mapped study case tables with sampleRows without runtime crash", () => {
+    const rawStudyCaseTables: StudyCaseTable[] = [
+      {
+        name: "products",
+        description: "Katalog produk barang dagangan",
+        columns: ["id", "name", "price"],
+        sampleRows: [{ id: 1, name: "Laptop Pro 14", price: 15000000 }],
+      },
+    ];
+
+    render(
+      <DatasetPreview
+        studyCaseTables={toDatasetTables(rawStudyCaseTables)}
+        studyCaseTitle="E-Commerce & Transaksi Retail"
+        initialCustomDataset={{ has_custom_dataset: false, tables: [] }}
+      />,
+    );
+
+    expect(screen.getByText(/TABEL:\s+products/i)).toBeDefined();
+    expect(screen.getByText(/1 BARIS DITAMPILKAN/i)).toBeDefined();
+    expect(screen.getByText("Laptop Pro 14")).toBeDefined();
   });
 });

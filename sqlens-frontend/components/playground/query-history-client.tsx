@@ -171,10 +171,10 @@ export function QueryHistoryClient({
                                       ? "Berhasil"
                                       : "Gagal"}
                                   </span>
-                                  {item.rowCount !== undefined ? (
+                                  {item.rowCount != null ? (
                                     <span>· {item.rowCount} baris</span>
                                   ) : null}
-                                  {item.executionTimeMs !== undefined ? (
+                                  {item.executionTimeMs != null ? (
                                     <span>· {item.executionTimeMs} ms</span>
                                   ) : null}
                                 </div>

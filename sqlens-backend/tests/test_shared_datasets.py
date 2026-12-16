@@ -162,13 +162,43 @@ class TestSharedDatasets:
         assert len(rows) == 2  # Jakarta and Surabaya
         assert rows[0]["nama_kota"] == "Jakarta"
 
-        # 5. Clean up: Lecturer deletes the shared dataset
+        # 5. Another lecturer cannot delete a dataset they did not create
+        other_dosen_id = f"dos_{uuid4().hex[:8]}"
+        other_dosen_token = create_access_token(user_id=other_dosen_id, role="dosen")
+        other_dosen_headers = {"Authorization": f"Bearer {other_dosen_token}"}
+        res_forbidden_del = sync_request(
+            "DELETE",
+            f"/v1/lecturer/shared-datasets/{dataset_id}",
+            headers=other_dosen_headers,
+        )
+        assert res_forbidden_del["status_code"] == 403
+        assert res_forbidden_del["json"]["code"] == "FORBIDDEN"
+
+        # 6. Clean up: Owner lecturer deletes the shared dataset
         res_del = sync_request(
             "DELETE",
             f"/v1/lecturer/shared-datasets/{dataset_id}",
             headers=dosen_headers,
         )
         assert res_del["status_code"] == 204
+
+    def test_query_execution_with_unknown_shared_dataset_returns_404(self):
+        student_id = f"mhs_{uuid4().hex[:8]}"
+        student_token = create_access_token(user_id=student_id, role="mahasiswa")
+        student_headers = {"Authorization": f"Bearer {student_token}"}
+
+        res = sync_request(
+            "POST",
+            "/v1/query-executions",
+            json_data={
+                "query": "SELECT * FROM students;",
+                "sharedDatasetId": str(uuid4()),
+            },
+            headers=student_headers,
+        )
+        assert res["status_code"] == 404
+        assert res["json"]["status"] == "error"
+        assert res["json"]["error"]["code"] == "SHARED_DATASET_NOT_FOUND"
 
     def test_student_cannot_upload_to_lecturer_shared_dataset(self):
         student_id = f"mhs_{uuid4().hex[:8]}"

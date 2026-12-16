@@ -21,11 +21,13 @@ CurrentUser = Annotated[TrustedUser, Depends(require_trusted_user)]
 
 @router.post("/register", response_model=AuthenticatedUserResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, session: DatabaseSession) -> AuthenticatedUserResponse:
-    user = service.register_student(
+    user = service.register_user(
         session,
         name=payload.name,
         email=str(payload.email),
         password=payload.password,
+        role=payload.role,
+        invite_code=payload.invite_code,
     )
     token = create_access_token(user.id, role=user.role)
     response = AuthenticatedUserResponse.model_validate(user)

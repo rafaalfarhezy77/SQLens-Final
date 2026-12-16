@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Database,
@@ -11,7 +11,6 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
-  Users,
   Table,
 } from "lucide-react";
 import type { SharedDataset } from "@/lib/api/contracts/shared-datasets";
@@ -26,6 +25,10 @@ export function SharedDatasetManager({
   const router = useRouter();
   const [datasets, setDatasets] = useState<SharedDataset[]>(initialDatasets);
   const [activeTab, setActiveTab] = useState<"list" | "upload_csv" | "upload_sql">("list");
+
+  useEffect(() => {
+    setDatasets(initialDatasets);
+  }, [initialDatasets]);
 
   // Form states
   const [title, setTitle] = useState("");
@@ -96,6 +99,7 @@ export function SharedDatasetManager({
       }
 
       setSuccessMessage("Dataset kelas berhasil diunggah dan dibagikan ke mahasiswa.");
+      setDatasets((prev) => [data, ...prev.filter((d) => d.id !== data.id)]);
       setTitle("");
       setDescription("");
       setCsvFiles([]);
@@ -141,6 +145,7 @@ export function SharedDatasetManager({
       }
 
       setSuccessMessage("Dataset SQL berhasil dieksekusi dan dibagikan ke kelas.");
+      setDatasets((prev) => [data, ...prev.filter((d) => d.id !== data.id)]);
       setTitle("");
       setDescription("");
       setSqlContent("");
@@ -262,10 +267,14 @@ export function SharedDatasetManager({
 
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-mono font-bold text-[#111111] mb-1">
+              <label
+                htmlFor="shared-csv-title"
+                className="block text-xs font-mono font-bold text-[#111111] mb-1"
+              >
                 Judul Dataset / Tugas *
               </label>
               <input
+                id="shared-csv-title"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -276,10 +285,14 @@ export function SharedDatasetManager({
             </div>
 
             <div>
-              <label className="block text-xs font-mono font-bold text-[#111111] mb-1">
+              <label
+                htmlFor="shared-csv-description"
+                className="block text-xs font-mono font-bold text-[#111111] mb-1"
+              >
                 Deskripsi / Instruksi Tugas
               </label>
               <textarea
+                id="shared-csv-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Tuliskan petunjuk studi kasus atau tujuan query yang diharapkan..."
@@ -289,10 +302,14 @@ export function SharedDatasetManager({
             </div>
 
             <div>
-              <label className="block text-xs font-mono font-bold text-[#111111] mb-1">
+              <label
+                htmlFor="shared-csv-files"
+                className="block text-xs font-mono font-bold text-[#111111] mb-1"
+              >
                 Pilih File CSV (Maks 5 file, maks 2 MB per file) *
               </label>
               <input
+                id="shared-csv-files"
                 type="file"
                 accept=".csv"
                 multiple
@@ -303,7 +320,7 @@ export function SharedDatasetManager({
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {csvFiles.map((f, i) => (
                     <span
-                      key={i}
+                      key={`${f.name}-${f.size}-${f.lastModified}`}
                       className="font-mono text-xs bg-white border border-[#111111] px-2 py-0.5 flex items-center gap-1"
                     >
                       <span>{f.name}</span>
@@ -360,10 +377,14 @@ export function SharedDatasetManager({
 
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-mono font-bold text-[#111111] mb-1">
+              <label
+                htmlFor="shared-sql-title"
+                className="block text-xs font-mono font-bold text-[#111111] mb-1"
+              >
                 Judul Dataset / Tugas *
               </label>
               <input
+                id="shared-sql-title"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -374,10 +395,14 @@ export function SharedDatasetManager({
             </div>
 
             <div>
-              <label className="block text-xs font-mono font-bold text-[#111111] mb-1">
+              <label
+                htmlFor="shared-sql-description"
+                className="block text-xs font-mono font-bold text-[#111111] mb-1"
+              >
                 Deskripsi
               </label>
               <textarea
+                id="shared-sql-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Tuliskan petunjuk studi kasus atau konteks skema..."
@@ -387,10 +412,14 @@ export function SharedDatasetManager({
             </div>
 
             <div>
-              <label className="block text-xs font-mono font-bold text-[#111111] mb-1">
+              <label
+                htmlFor="shared-sql-content"
+                className="block text-xs font-mono font-bold text-[#111111] mb-1"
+              >
                 Skrip SQL (Hanya CREATE TABLE dan INSERT INTO) *
               </label>
               <textarea
+                id="shared-sql-content"
                 value={sqlContent}
                 onChange={(e) => setSqlContent(e.target.value)}
                 placeholder="CREATE TABLE dokter (id INT, nama VARCHAR(100), spesialis VARCHAR(50));&#10;INSERT INTO dokter VALUES (1, 'dr. Ani', 'Anak');"

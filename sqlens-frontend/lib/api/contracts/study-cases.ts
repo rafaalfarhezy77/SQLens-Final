@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { DatasetTable } from "@/lib/api/contracts/datasets";
 
 const datasetValueSchema = z.union([
   z.string(),
@@ -70,3 +71,12 @@ export const studyCaseListResponseSchema = z
   .strict();
 
 export type StudyCaseListResponse = z.infer<typeof studyCaseListResponseSchema>;
+
+export function toDatasetTables(tables: StudyCaseTable[]): DatasetTable[] {
+  return tables.map((table) => ({
+    name: table.name,
+    columns: table.columns,
+    rows: table.sampleRows,
+    relationship: table.description,
+  }));
+}

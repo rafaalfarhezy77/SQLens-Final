@@ -18,6 +18,32 @@ describe("queryInputSchema", () => {
 
     expect(result.success).toBe(false);
   });
+
+  it("allows column names or string literals containing keyword substrings", () => {
+    const result = queryInputSchema.safeParse({
+      query: "SELECT updated_at, created_by FROM orders WHERE name = 'Grant';",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts read-only WITH CTE queries and rejects CREATE or UPDATE", () => {
+    const cteResult = queryInputSchema.safeParse({
+      query:
+        "WITH HighScores AS (SELECT * FROM scores WHERE score >= 85) SELECT * FROM HighScores;",
+    });
+    expect(cteResult.success).toBe(true);
+
+    expect(
+      queryInputSchema.safeParse({ query: "CREATE TABLE evil (id INT);" })
+        .success,
+    ).toBe(false);
+    expect(
+      queryInputSchema.safeParse({
+        query: "UPDATE students SET name = 'x';",
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe("registerSchema", () => {

@@ -6,10 +6,7 @@ from app.schemas.iot import IoTReadingCreateRequest
 
 
 class IoTService:
-    def __init__(self, db: Session) -> None:
-        self.db = db
-
-    def record_reading(self, payload: IoTReadingCreateRequest) -> IoTReading:
+    def record_reading(self, session: Session, payload: IoTReadingCreateRequest) -> IoTReading:
         kwargs = {
             "device_id": payload.device_id,
             "sensor_type": payload.sensor_type,
@@ -21,11 +18,11 @@ class IoTService:
             kwargs["recorded_at"] = payload.recorded_at
 
         reading = IoTReading(**kwargs)
-        self.db.add(reading)
-        self.db.commit()
-        self.db.refresh(reading)
+        session.add(reading)
+        session.commit()
+        session.refresh(reading)
         return reading
 
-    def get_latest_readings(self, limit: int = 50) -> list[IoTReading]:
+    def get_latest_readings(self, session: Session, limit: int = 50) -> list[IoTReading]:
         query = select(IoTReading).order_by(desc(IoTReading.recorded_at)).limit(limit)
-        return list(self.db.scalars(query).all())
+        return list(session.scalars(query).all())

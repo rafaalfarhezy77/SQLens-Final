@@ -12,17 +12,21 @@ from app.core.config import get_settings
 from app.main import app
 
 
-def make_bff_headers(user_id: str) -> dict[str, str]:
+def make_bff_headers(user_id: str, role: str | None = None) -> dict[str, str]:
     settings = get_settings()
     timestamp = str(int(time.time()))
     secret = settings.bff_shared_secret.encode("utf-8")
-    signed_value = f"{timestamp}.{user_id}".encode("utf-8")
+    raw = f"{timestamp}.{user_id}.{role}" if role is not None else f"{timestamp}.{user_id}"
+    signed_value = raw.encode("utf-8")
     signature = hmac.new(secret, signed_value, hashlib.sha256).hexdigest()
-    return {
+    headers = {
         "x-sqlens-user-id": user_id,
         "x-sqlens-bff-timestamp": timestamp,
         "x-sqlens-bff-signature": signature,
     }
+    if role is not None:
+        headers["x-sqlens-user-role"] = role
+    return headers
 
 
 async def asgi_request(
@@ -144,14 +148,30 @@ class TestAuthEndpoints:
         assert bad_pw_res["status_code"] == 401
         assert bad_pw_res["json"]["code"] == "INVALID_CREDENTIALS"
 
-    def test_register_dosen(self) -> None:
-        # FR-01: Dosen role registration
+    def test_register_dosen(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # FR-01: Dosen role registration with invite code
+        monkeypatch.setenv("LECTURER_INVITE_CODE", "DOSEN-TEST-CODE")
         unique_email = f"dosen_{uuid4().hex[:8]}@sqlens.edu"
+
+        missing_code_res = sync_request(
+            "POST",
+            "/v1/auth/register",
+            json_data={
+                "name": "Dr. Dosen SQL",
+                "email": unique_email,
+                "password": "LecturerPassword123",
+                "role": "dosen",
+            },
+        )
+        assert missing_code_res["status_code"] == 403
+        assert missing_code_res["json"]["code"] == "INVALID_INVITE_CODE"
+
         reg_payload = {
             "name": "Dr. Dosen SQL",
             "email": unique_email,
             "password": "LecturerPassword123",
             "role": "dosen",
+            "inviteCode": "DOSEN-TEST-CODE",
         }
         res = sync_request("POST", "/v1/auth/register", json_data=reg_payload)
         assert res["status_code"] == 201
@@ -368,7 +388,7 @@ class TestMaterialsEndpoints:
     def test_materials_crud(self) -> None:
         # FR-16: Mengelola Materi SQL
         lecturer_id = f"lecturer-{uuid4().hex[:6]}"
-        headers = make_bff_headers(lecturer_id)
+        headers = make_bff_headers(lecturer_id, role="dosen")
 
         # 1. List materials without auth -> 401
         unauth = sync_request("GET", "/v1/materials")
@@ -426,7 +446,7 @@ class TestLecturerEndpoints:
     def test_lecturer_monitoring(self) -> None:
         # FR-17 & FR-18: Melihat Aktivitas Mahasiswa & Hasil/Progres Pembelajaran
         lecturer_id = f"lecturer-{uuid4().hex[:6]}"
-        headers = make_bff_headers(lecturer_id)
+        headers = make_bff_headers(lecturer_id, role="dosen")
 
         # 1. Activities list
         act_res = sync_request("GET", "/v1/lecturer/activities", headers=headers)
@@ -442,9 +462,9 @@ class TestLecturerEndpoints:
 
 
 class TestIoTEndpoints:
-    def test_iot_telemetry_and_monitoring(self) -> None:
+    def test_iot_telemetry_and_monitoring(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # FR-19: Monitoring Data IoT
-        # 1. Record telemetry without needing user headers (sensor ingestion)
+        monkeypatch.setenv("IOT_API_KEY", "test-iot-key")
         sensor_payload = {
             "deviceId": "esp32-chem-lab-01",
             "sensorType": "Temperature",
@@ -452,7 +472,17 @@ class TestIoTEndpoints:
             "unit": "°C",
             "status": "normal",
         }
-        ingest_res = sync_request("POST", "/v1/iot/telemetry", json_data=sensor_payload)
+        # 1. Request without X-IoT-API-Key is rejected with 401
+        unauth_res = sync_request("POST", "/v1/iot/telemetry", json_data=sensor_payload)
+        assert unauth_res["status_code"] == 401
+
+        # 2. Record telemetry with valid X-IoT-API-Key
+        ingest_res = sync_request(
+            "POST",
+            "/v1/iot/telemetry",
+            json_data=sensor_payload,
+            headers={"X-IoT-API-Key": "test-iot-key"},
+        )
         assert ingest_res["status_code"] == 201
         data = ingest_res["json"]
         assert data["deviceId"] == "esp32-chem-lab-01"

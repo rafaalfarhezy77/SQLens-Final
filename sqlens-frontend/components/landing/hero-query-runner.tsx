@@ -71,7 +71,7 @@ export function HeroQueryRunner() {
             Query Result
           </span>
           <span className="font-mono text-[10px] text-[#777777] font-semibold">
-            2 ROWS AFFECTED
+            2 ROWS RETURNED
           </span>
         </div>
 
@@ -88,13 +88,13 @@ export function HeroQueryRunner() {
             <tbody className="divide-y-2 divide-[#111111]">
               <tr>
                 <td className="p-2 border-r-2 border-[#111111] font-semibold">
-                  Andi
+                  Andi Pratama
                 </td>
                 <td className="p-2 font-bold text-[#111111]">90</td>
               </tr>
               <tr>
                 <td className="p-2 border-r-2 border-[#111111] font-semibold">
-                  Budi
+                  Budi Santoso
                 </td>
                 <td className="p-2 font-bold text-[#111111]">85</td>
               </tr>

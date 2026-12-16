@@ -121,7 +121,7 @@ STUDY_CASES_CATALOG: dict[str, dict[str, Any]] = {
                 "id": "ecom-2",
                 "title": "Produk Terlaris Berdasarkan Kuantitas",
                 "description": "Hitung berapa total unit yang terjual untuk setiap produk dari item pesanan.",
-                "difficulty": "Lanjutan",
+                "difficulty": "Lanjut",
                 "hint": "Gunakan JOIN antara products dan order_items, lalu hitung SUM(oi.quantity) GROUP BY p.name.",
                 "starterQuery": "SELECT p.name, SUM(oi.quantity) AS total_terjual\nFROM products p\nJOIN order_items oi ON p.id = oi.product_id\nGROUP BY p.name\nORDER BY total_terjual DESC;",
             },

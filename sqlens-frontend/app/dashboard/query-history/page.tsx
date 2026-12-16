@@ -3,6 +3,8 @@ import Link from "next/link";
 import { CheckCircle2, AlertTriangle, Play, HelpCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { QueryHistory } from "@/components/playground/query-history";
+import { listQueryHistoryForCurrentUser } from "@/lib/api/server/query-history";
+import type { QueryHistoryItem } from "@/lib/api/contracts/query-history";
 
 export const metadata: Metadata = {
   title: "Query History",
@@ -10,7 +12,21 @@ export const metadata: Metadata = {
     "Riwayat eksekusi query dan analisis keberhasilan eksplorasi database SQLens.",
 };
 
-export default function QueryHistoryPage() {
+export default async function QueryHistoryPage() {
+  let items: QueryHistoryItem[] = [];
+  try {
+    const history = await listQueryHistoryForCurrentUser();
+    items = history.items;
+  } catch {
+    items = [];
+  }
+
+  const totalQueries = items.length;
+  const successCount = items.filter((item) => item.status === "success").length;
+  const errorCount = totalQueries - successCount;
+  const successRate =
+    totalQueries > 0 ? Math.round((successCount / totalQueries) * 100) : 0;
+
   return (
     <div className="space-y-6">
       {/* 1. Page Header matching reference query-history.html */}
@@ -42,7 +58,7 @@ export default function QueryHistoryPage() {
         </div>
       </header>
 
-      {/* 2. History Summary Metric Cards matching reference query-history.html */}
+      {/* 2. History Summary Metric Cards */}
       <section
         aria-label="History Summary Cards"
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
@@ -54,7 +70,7 @@ export default function QueryHistoryPage() {
               TOTAL QUERIES
             </span>
             <p className="font-mono text-3xl sm:text-4xl font-black text-[#111111]">
-              Live
+              {totalQueries}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t-2 border-[#111111] text-xs font-medium text-[#555555]">
@@ -67,7 +83,7 @@ export default function QueryHistoryPage() {
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
-                SUCCESS
+                SUCCESS RATE
               </span>
               <span className="w-6 h-6 bg-[#00D084] border-2 border-[#111111] flex items-center justify-center font-bold text-xs">
                 <CheckCircle2
@@ -78,11 +94,11 @@ export default function QueryHistoryPage() {
               </span>
             </div>
             <p className="font-mono text-3xl sm:text-4xl font-black text-[#111111]">
-              100%
+              {successRate}%
             </p>
           </div>
           <div className="mt-4 pt-3 border-t-2 border-[#111111] text-xs font-semibold text-[#111111]">
-            eksekusi query berjalan optimal
+            {successCount} eksekusi query berhasil
           </div>
         </article>
 
@@ -102,15 +118,15 @@ export default function QueryHistoryPage() {
               </span>
             </div>
             <p className="font-mono text-3xl sm:text-4xl font-black text-[#111111]">
-              Socratic
+              {errorCount}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t-2 border-[#111111] text-xs font-semibold text-[#111111]">
-            bimbingan logika via AI Tutor
+            query gagal perlu ditinjau ulang
           </div>
         </article>
 
-        {/* Errors */}
+        {/* Sandbox */}
         <article className="neo-card p-5 bg-[#FDE8E8] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-2">

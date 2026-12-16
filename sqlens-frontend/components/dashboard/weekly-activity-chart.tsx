@@ -1,14 +1,16 @@
-export function WeeklyActivityChart() {
-  const days = [
-    { day: "Mon", count: 3, height: "35%" },
-    { day: "Tue", count: 5, height: "60%" },
-    { day: "Wed", count: 2, height: "25%" },
-    { day: "Thu", count: 4, height: "50%" },
-    { day: "Fri", count: 7, height: "85%", active: true },
-    { day: "Sat", count: 2, height: "25%" },
-    { day: "Sun", count: 1, height: "15%" },
-  ];
+import type { WeeklyDayStat } from "@/lib/data/dashboard-summary";
 
+export interface WeeklyActivityChartProps {
+  days: WeeklyDayStat[];
+  totalQueries: number;
+  peakDay: string | null;
+}
+
+export function WeeklyActivityChart({
+  days,
+  totalQueries,
+  peakDay,
+}: WeeklyActivityChartProps) {
   return (
     <section
       className="neo-card p-6 sm:p-7 bg-white space-y-6"
@@ -23,15 +25,15 @@ export function WeeklyActivityChart() {
             WEEKLY ACTIVITY
           </h2>
           <p className="text-xs text-[#555555] font-medium">
-            Frekuensi query yang kamu eksekusi sepanjang minggu ini.
+            Frekuensi query yang kamu eksekusi dalam 7 hari terakhir.
           </p>
         </div>
         <span className="font-mono text-xs font-bold bg-[#FFF3A3] border border-[#111111] px-2 py-0.5 shadow-[1px_1px_0_#111111]">
-          24 Total Queries
+          {totalQueries} Total Queries
         </span>
       </div>
 
-      {/* HTML5 + CSS Bar Chart Representation matching reference */}
+      {/* HTML5 + CSS Bar Chart Representation */}
       <div className="flex items-end justify-between gap-2 sm:gap-4 pt-6 px-2 h-48 border-b-2 border-[#111111]">
         {days.map((item) => (
           <div
@@ -47,7 +49,7 @@ export function WeeklyActivityChart() {
                   ? "bg-[#FFD600] shadow-[2px_2px_0_#111111]"
                   : "bg-[#FFF3A3] hover:bg-[#FFD600]"
               }`}
-              style={{ height: item.height }}
+              style={{ height: `${item.heightPercent}%` }}
             />
             <span className="font-mono text-[11px] font-bold text-[#111111] pt-1">
               {item.day}
@@ -57,10 +59,19 @@ export function WeeklyActivityChart() {
       </div>
 
       <div className="p-3 bg-[#F7F7F2] border-2 border-[#111111] text-xs font-mono text-[#555555] flex items-center justify-between shadow-[2px_2px_0_#111111]">
-        <span>
-          Hari paling aktif: <strong>Friday (7 queries)</strong>
-        </span>
-        <span className="text-[#00D084] font-bold">&bull; Consistent</span>
+        {peakDay ? (
+          <>
+            <span>
+              Hari paling aktif: <strong>{peakDay}</strong>
+            </span>
+            <span className="text-[#00D084] font-bold">&bull; Active</span>
+          </>
+        ) : (
+          <span>
+            Belum ada eksekusi query minggu ini. Jalankan query pertamamu di
+            SQL Playground!
+          </span>
+        )}
       </div>
     </section>
   );

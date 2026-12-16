@@ -1,5 +1,3 @@
-from functools import lru_cache
-
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -14,6 +12,7 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = Field(default=60 * 24 * 7, ge=1, validation_alias="JWT_EXPIRE_MINUTES")
     sql_statement_timeout_ms: int = Field(default=3000, ge=100, le=10_000, validation_alias="SQL_STATEMENT_TIMEOUT_MS")
     iot_api_key: str | None = Field(default=None, validation_alias="IOT_API_KEY")
+    lecturer_invite_code: str | None = Field(default=None, validation_alias="LECTURER_INVITE_CODE")
     openrouter_api_key: str | None = Field(default=None, validation_alias="OPENROUTER_API_KEY")
     sqlens_ai_model: str = Field(default="deepseek/deepseek-chat", validation_alias="SQLENS_AI_MODEL")
     sqlens_ai_base_url: str = Field(default="https://openrouter.ai/api/v1/chat/completions", validation_alias="SQLENS_AI_BASE_URL")

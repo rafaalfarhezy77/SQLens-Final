@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   LayoutDashboard,
   Terminal,
@@ -13,11 +14,16 @@ import {
 } from "lucide-react";
 import { NavLink } from "@/components/client/nav-link";
 import { getSession } from "@/lib/auth/session";
+import {
+  getNavItemsForRole,
+  type NavIconName,
+} from "@/lib/constants/navigation";
 
 export async function Sidebar() {
   const session = await getSession();
+  const navItems = getNavItemsForRole(session?.role);
 
-  const iconMap = {
+  const iconMap: Record<NavIconName, React.ReactNode> = {
     "layout-dashboard": <LayoutDashboard size={16} />,
     terminal: <Terminal size={16} />,
     "book-open": <BookOpen size={16} />,
@@ -26,79 +32,8 @@ export async function Sidebar() {
     history: <History size={16} />,
     "graduation-cap": <GraduationCap size={16} />,
     "clipboard-list": <ClipboardList size={16} />,
+    user: <UserCheck size={16} />,
   };
-
-  const navItems =
-    session?.role === "dosen"
-      ? [
-          {
-            title: "Dashboard Dosen",
-            href: "/dashboard/lecturer",
-            iconName: "graduation-cap" as const,
-          },
-          {
-            title: "Materi & Latihan",
-            href: "/dashboard/lecturer/materials",
-            iconName: "book-open" as const,
-          },
-          {
-            title: "Aktivitas Mahasiswa",
-            href: "/dashboard/lecturer/students",
-            iconName: "clipboard-list" as const,
-          },
-          {
-            title: "Progress Mahasiswa",
-            href: "/dashboard/lecturer/progress",
-            iconName: "layout-dashboard" as const,
-          },
-          {
-            title: "Monitoring IoT",
-            href: "/dashboard/iot",
-            iconName: "radio" as const,
-          },
-          {
-            title: "Profil",
-            href: "/dashboard/profile",
-            iconName: "user" as const,
-          },
-        ]
-      : [
-          {
-            title: "Dashboard",
-            href: "/dashboard",
-            iconName: "layout-dashboard" as const,
-          },
-          {
-            title: "SQL Playground",
-            href: "/dashboard/playground",
-            iconName: "terminal" as const,
-          },
-          {
-            title: "AI Tutor",
-            href: "/dashboard/ai-tutor",
-            iconName: "bot" as const,
-          },
-          {
-            title: "Query History",
-            href: "/dashboard/query-history",
-            iconName: "history" as const,
-          },
-          {
-            title: "Learning Materials",
-            href: "/dashboard/learning",
-            iconName: "book-open" as const,
-          },
-          {
-            title: "Monitoring IoT",
-            href: "/dashboard/iot",
-            iconName: "radio" as const,
-          },
-          {
-            title: "Profil",
-            href: "/dashboard/profile",
-            iconName: "user" as const,
-          },
-        ];
 
   return (
     <aside
@@ -109,20 +44,15 @@ export async function Sidebar() {
         {/* Category Header */}
         <div>
           <span className="font-mono text-[11px] font-black tracking-wider uppercase text-[#777777] block mb-3 px-2">
-            LEARNING MENU
+            {session?.role === "dosen" ? "PORTAL DOSEN" : "LEARNING MENU"}
           </span>
           <nav className="space-y-1.5 font-bold text-sm">
             {navItems.map((item) => (
               <NavLink
                 key={item.href}
                 href={item.href}
-                icon={
-                  item.iconName === "user" ? (
-                    <UserCheck size={16} />
-                  ) : (
-                    iconMap[item.iconName]
-                  )
-                }
+                badge={item.badge}
+                icon={iconMap[item.iconName]}
               >
                 {item.title}
               </NavLink>
@@ -147,20 +77,20 @@ export async function Sidebar() {
 
       {/* Sidebar Bottom Links */}
       <div className="pt-6 border-t-2 border-[#111111] space-y-1 font-bold text-xs text-[#555555]">
-        <a
-          href="#help"
+        <Link
+          href="/dashboard/ai-tutor"
           className="flex items-center gap-2 p-2 hover:bg-[#F7F7F2] hover:text-[#111111] transition-colors"
         >
           <HelpCircle size={15} />
-          <span>Help &amp; FAQ</span>
-        </a>
-        <a
+          <span>Bantuan AI Tutor</span>
+        </Link>
+        <Link
           href="/dashboard/profile"
           className="flex items-center gap-2 p-2 hover:bg-[#F7F7F2] hover:text-[#111111] transition-colors"
         >
           <Settings size={15} />
-          <span>Settings</span>
-        </a>
+          <span>Pengaturan Profil</span>
+        </Link>
       </div>
     </aside>
   );

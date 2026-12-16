@@ -3,8 +3,12 @@ import Link from "next/link";
 import {
   Code2,
   GitFork,
-  CheckCircle2,
+  Database,
+  Upload,
   Bot,
+  BookOpen,
+  GraduationCap,
+  History,
   Lightbulb,
   Check,
 } from "lucide-react";
@@ -322,6 +326,49 @@ export default function HomePage() {
                 </div>
               </article>
             </div>
+
+            {/* Extended Pipeline & Visualization Modes Strip */}
+            <div className="mt-8 p-5 bg-white border-2 border-[#111111] shadow-[4px_4px_0_#111111] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <span className="font-mono text-[11px] font-black uppercase tracking-wider text-[#555555] block">
+                  EXTENDED STAGES &amp; VISUALIZATION MODES
+                </span>
+                <p className="text-sm font-bold text-[#111111]">
+                  Di Playground, SQLens juga memvisualisasikan{" "}
+                  <span className="font-mono bg-[#FFF3A3] px-1.5 border border-[#111111]">
+                    GROUP BY
+                  </span>{" "}
+                  <span className="font-mono bg-[#FFF3A3] px-1.5 border border-[#111111]">
+                    HAVING
+                  </span>{" "}
+                  <span className="font-mono bg-[#FFF3A3] px-1.5 border border-[#111111]">
+                    ORDER BY
+                  </span>{" "}
+                  <span className="font-mono bg-[#FFF3A3] px-1.5 border border-[#111111]">
+                    LIMIT
+                  </span>{" "}
+                  serta kueri{" "}
+                  <span className="font-mono bg-[#FFF3A3] px-1.5 border border-[#111111]">
+                    WITH (CTE)
+                  </span>
+                  .
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 font-mono text-[11px] font-bold shrink-0">
+                <span className="px-2.5 py-1 bg-[#F7F7F2] border border-[#111111]">
+                  Topology Graph Canvas
+                </span>
+                <span className="px-2.5 py-1 bg-[#F7F7F2] border border-[#111111]">
+                  Split View
+                </span>
+                <span className="px-2.5 py-1 bg-[#F7F7F2] border border-[#111111]">
+                  Step Cards
+                </span>
+                <span className="px-2.5 py-1 bg-[#FFD600] border border-[#111111]">
+                  Step Playback
+                </span>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -346,64 +393,120 @@ export default function HomePage() {
               </h2>
             </div>
 
-            {/* 4 Feature Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Feature 1: SQL Editor */}
-              <article className="neo-card p-6 sm:p-8">
-                <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-5">
-                  <Code2 size={24} className="text-[#111111] stroke-[2.5]" />
+            {/* 8 Feature Cards matching real platform capabilities */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {/* Feature 1: SQL Editor & Safe Sandbox */}
+              <article className="neo-card p-6">
+                <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-4">
+                  <Code2 size={22} className="text-[#111111] stroke-[2.5]" />
                 </div>
-                <h3 className="font-black text-2xl uppercase tracking-tight mb-3">
-                  SQL Editor
+                <h3 className="font-black text-xl uppercase tracking-tight mb-2">
+                  SQL Editor &amp; Sandbox
                 </h3>
-                <p className="text-[#555555] font-medium leading-relaxed">
-                  Tulis dan eksperimen dengan SQL query dalam environment yang
-                  fokus untuk belajar.
+                <p className="text-sm text-[#555555] font-medium leading-relaxed">
+                  Tulis dan jalankan query SELECT maupun CTE (WITH) di sandbox
+                  PostgreSQL read-only yang aman.
                 </p>
               </article>
 
               {/* Feature 2: Query Visualization */}
-              <article className="neo-card p-6 sm:p-8">
-                <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-5">
-                  <GitFork size={24} className="text-[#111111] stroke-[2.5]" />
+              <article className="neo-card p-6">
+                <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-4">
+                  <GitFork size={22} className="text-[#111111] stroke-[2.5]" />
                 </div>
-                <h3 className="font-black text-2xl uppercase tracking-tight mb-3">
+                <h3 className="font-black text-xl uppercase tracking-tight mb-2">
                   Query Visualization
                 </h3>
-                <p className="text-[#555555] font-medium leading-relaxed">
-                  Ikuti query processing secara step-by-step, bukan hanya
-                  melihat final table.
+                <p className="text-sm text-[#555555] font-medium leading-relaxed">
+                  Ikuti alur data step-by-step lengkap dengan Topology Graph,
+                  Split View, dan Playback kontrol.
                 </p>
               </article>
 
-              {/* Feature 3: Query Checker */}
-              <article className="neo-card p-6 sm:p-8">
-                <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-5">
-                  <CheckCircle2
-                    size={24}
+              {/* Feature 3: Multi-Studi Kasus & Tantangan */}
+              <article className="neo-card p-6">
+                <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-4">
+                  <Database size={22} className="text-[#111111] stroke-[2.5]" />
+                </div>
+                <h3 className="font-black text-xl uppercase tracking-tight mb-2">
+                  Multi-Studi Kasus
+                </h3>
+                <p className="text-sm text-[#555555] font-medium leading-relaxed">
+                  Latihan di skema Akademik Kampus, E-Commerce &amp; Retail, dan
+                  Perpustakaan lengkap dengan soal tantangan &amp; hints.
+                </p>
+              </article>
+
+              {/* Feature 4: Upload Database Kustom */}
+              <article className="neo-card p-6">
+                <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-4">
+                  <Upload size={22} className="text-[#111111] stroke-[2.5]" />
+                </div>
+                <h3 className="font-black text-xl uppercase tracking-tight mb-2">
+                  Upload DB Kustom
+                </h3>
+                <p className="text-sm text-[#555555] font-medium leading-relaxed">
+                  Unggah file CSV atau skrip SQL sendiri ke skema PostgreSQL
+                  terisolasi milikmu untuk eksplorasi mandiri.
+                </p>
+              </article>
+
+              {/* Feature 5: AI Tutor */}
+              <article className="neo-card p-6">
+                <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-4">
+                  <Bot size={22} className="text-[#111111] stroke-[2.5]" />
+                </div>
+                <h3 className="font-black text-xl uppercase tracking-tight mb-2">
+                  AI Tutor Socratic
+                </h3>
+                <p className="text-sm text-[#555555] font-medium leading-relaxed">
+                  Dapatkan penjelasan konsep, penalaran alur eksekusi, dan hint
+                  berbahasa Indonesia langsung dari query yang sedang dibedah.
+                </p>
+              </article>
+
+              {/* Feature 6: Modul & Kurikulum SQL */}
+              <article className="neo-card p-6">
+                <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-4">
+                  <BookOpen size={22} className="text-[#111111] stroke-[2.5]" />
+                </div>
+                <h3 className="font-black text-xl uppercase tracking-tight mb-2">
+                  Modul Pembelajaran
+                </h3>
+                <p className="text-sm text-[#555555] font-medium leading-relaxed">
+                  Ikuti kurikulum SQL bertahap dari SELECT hingga CTE beserta
+                  materi kelas yang dipublikasikan langsung oleh dosen.
+                </p>
+              </article>
+
+              {/* Feature 7: Portal Dosen & Dataset Kelas */}
+              <article className="neo-card p-6">
+                <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-4">
+                  <GraduationCap
+                    size={22}
                     className="text-[#111111] stroke-[2.5]"
                   />
                 </div>
-                <h3 className="font-black text-2xl uppercase tracking-tight mb-3">
-                  Query Checker
+                <h3 className="font-black text-xl uppercase tracking-tight mb-2">
+                  Portal Dosen &amp; Kelas
                 </h3>
-                <p className="text-[#555555] font-medium leading-relaxed">
-                  Temukan query error dan pahami bagian mana yang perlu
-                  diperbaiki.
+                <p className="text-sm text-[#555555] font-medium leading-relaxed">
+                  Dosen dapat mengelola materi, mengunggah dataset praktikum
+                  bersama (CSV/SQL), dan memantau progres mahasiswa.
                 </p>
               </article>
 
-              {/* Feature 4: AI Tutor */}
-              <article className="neo-card p-6 sm:p-8">
-                <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-5">
-                  <Bot size={24} className="text-[#111111] stroke-[2.5]" />
+              {/* Feature 8: Query History & Monitoring IoT */}
+              <article className="neo-card p-6">
+                <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-4">
+                  <History size={22} className="text-[#111111] stroke-[2.5]" />
                 </div>
-                <h3 className="font-black text-2xl uppercase tracking-tight mb-3">
-                  AI Tutor
+                <h3 className="font-black text-xl uppercase tracking-tight mb-2">
+                  Riwayat &amp; Telemetri IoT
                 </h3>
-                <p className="text-[#555555] font-medium leading-relaxed">
-                  Dapatkan explanation, error guidance, dan hint ketika kamu
-                  mengalami kesulitan.
+                <p className="text-sm text-[#555555] font-medium leading-relaxed">
+                  Tinjau dan ulangi riwayat query sebelumnya serta pantau
+                  pembacaan sensor IoT laboratorium secara real-time.
                 </p>
               </article>
             </div>
@@ -669,6 +772,30 @@ export default function HomePage() {
                       className="hover:underline hover:bg-[#FFF3A3] p-0.5 font-bold text-[#111111]"
                     >
                       Query History &rarr;
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/dashboard/learning"
+                      className="hover:underline hover:bg-[#FFF3A3] p-0.5 font-bold text-[#111111]"
+                    >
+                      Learning Materials &rarr;
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/dashboard/iot"
+                      className="hover:underline hover:bg-[#FFF3A3] p-0.5 font-bold text-[#111111]"
+                    >
+                      Monitoring IoT &rarr;
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/dashboard/lecturer"
+                      className="hover:underline hover:bg-[#FFF3A3] p-0.5 font-bold text-[#111111]"
+                    >
+                      Portal Dosen &rarr;
                     </Link>
                   </li>
                   <li>

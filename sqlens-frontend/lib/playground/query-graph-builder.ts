@@ -46,8 +46,8 @@ export function buildQueryFlowGraph(steps: QueryStep[]): QueryFlowGraph {
     layer: number;
   }> = [];
 
-  // Check if query has a JOIN to create branch table source nodes
-  const joinStep = steps.find((s) => s.joinDetails);
+  // Check if query has one or more JOIN steps to build multi-table branch source nodes
+  const joinSteps = steps.filter((s) => Boolean(s.joinDetails));
   const firstStep = steps[0];
   if (!firstStep) {
     return { nodes: [], edges: [], width: 600, height: 400, minX: 0, minY: 0 };
@@ -57,16 +57,15 @@ export function buildQueryFlowGraph(steps: QueryStep[]): QueryFlowGraph {
   let currentLayer = 0;
 
   if (
-    joinStep?.joinDetails &&
+    joinSteps.length > 0 &&
     firstStep.clause.toUpperCase().includes("FROM")
   ) {
-    const leftTable = joinStep.joinDetails.leftTable;
-    const rightTable = joinStep.joinDetails.rightTable;
-
+    const firstJoin = joinSteps[0]?.joinDetails;
+    const leftTable = firstJoin?.leftTable || "source";
     const leftNodeId = `node-table-${leftTable.toLowerCase()}`;
-    const rightNodeId = `node-table-${rightTable.toLowerCase()}`;
+    const createdTableNodes = new Set<string>([leftNodeId]);
 
-    // Source 1 (Left Table)
+    // Primary left table source node
     rawNodes.push({
       id: leftNodeId,
       stepNumber: 1,
@@ -84,31 +83,40 @@ export function buildQueryFlowGraph(steps: QueryStep[]): QueryFlowGraph {
       layer: 0,
     });
 
-    // Source 2 (Right Table)
-    rawNodes.push({
-      id: rightNodeId,
-      stepNumber: 1,
-      type: "TABLE",
-      label: `TABLE: ${rightTable}`,
-      subtitle: "Relasi Sumber Sekunder",
-      operation: `JOIN ${rightTable}`,
-      inputRowCount: 0,
-      outputRowCount:
-        firstStep.rowsAfterCount > 0
-          ? Math.floor(firstStep.rowsAfterCount / 2)
-          : 4,
-      evaluations: firstStep.rowEvaluations,
-      parentIds: [],
-      layer: 0,
-    });
-
-    currentParentIds = [leftNodeId, rightNodeId];
+    currentParentIds = [leftNodeId];
     currentLayer = 1;
 
-    // Process remaining steps starting from JOIN
     steps.slice(1).forEach((step) => {
       const type = inferNodeType(step.clause, step.badge);
       const nodeId = step.nodeId || `node-step-${step.stepNumber}`;
+      const stepParentIds = [...currentParentIds];
+
+      if (step.joinDetails) {
+        const rightTable = step.joinDetails.rightTable;
+        const rightNodeId = `node-table-${rightTable.toLowerCase()}`;
+        if (!createdTableNodes.has(rightNodeId)) {
+          createdTableNodes.add(rightNodeId);
+          rawNodes.push({
+            id: rightNodeId,
+            stepNumber: step.stepNumber,
+            type: "TABLE",
+            label: `TABLE: ${rightTable}`,
+            subtitle: "Relasi Sumber Sekunder",
+            operation: `JOIN ${rightTable}`,
+            inputRowCount: 0,
+            outputRowCount:
+              firstStep.rowsAfterCount > 0
+                ? Math.floor(firstStep.rowsAfterCount / 2)
+                : 4,
+            evaluations: firstStep.rowEvaluations,
+            parentIds: [],
+            layer: Math.max(0, currentLayer - 1),
+          });
+        }
+        if (!stepParentIds.includes(rightNodeId)) {
+          stepParentIds.push(rightNodeId);
+        }
+      }
 
       rawNodes.push({
         id: nodeId,
@@ -116,12 +124,12 @@ export function buildQueryFlowGraph(steps: QueryStep[]): QueryFlowGraph {
         type,
         label: `${type}: ${step.title}`,
         subtitle: step.clause,
-        operation: step.clause,
+        operation: step.operationExpression || step.clause,
         inputRowCount: step.rowsBeforeCount,
         outputRowCount: step.rowsAfterCount,
         evaluations: step.rowEvaluations,
         joinDetails: step.joinDetails,
-        parentIds: currentParentIds,
+        parentIds: stepParentIds,
         layer: currentLayer,
       });
 
@@ -140,7 +148,7 @@ export function buildQueryFlowGraph(steps: QueryStep[]): QueryFlowGraph {
         type,
         label: `${type}: ${step.title}`,
         subtitle: step.clause,
-        operation: step.clause,
+        operation: step.operationExpression || step.clause,
         inputRowCount: step.rowsBeforeCount,
         outputRowCount: step.rowsAfterCount,
         evaluations: step.rowEvaluations,

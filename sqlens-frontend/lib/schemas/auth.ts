@@ -33,10 +33,15 @@ export const registerSchema = z
         invalid_type_error: "Role tidak valid",
       })
       .default("mahasiswa"),
+    inviteCode: z.string().trim().optional().default(""),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Konfirmasi kata sandi tidak cocok dengan kata sandi",
     path: ["confirmPassword"],
+  })
+  .refine((data) => data.role !== "dosen" || data.inviteCode.length > 0, {
+    message: "Kode akses dosen wajib diisi untuk mendaftar sebagai Dosen",
+    path: ["inviteCode"],
   });
 
 export type LoginInput = z.infer<typeof loginSchema>;

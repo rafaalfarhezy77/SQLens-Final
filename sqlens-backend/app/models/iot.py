@@ -9,6 +9,7 @@ from app.db.base import Base
 
 class IoTReading(Base):
     __tablename__ = "iot_readings"
+    __table_args__ = {"schema": "public"}
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     device_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)

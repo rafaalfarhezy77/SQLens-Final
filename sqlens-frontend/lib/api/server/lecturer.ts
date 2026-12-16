@@ -34,7 +34,11 @@ export async function getStudentActivitiesForLecturer(): Promise<
 
   const parsed = studentActivityListSchema.safeParse(response.body);
   if (!parsed.success) {
-    return [];
+    console.error("Lecturer activity schema validation failed:", parsed.error);
+    throw new BffRequestError(502, {
+      code: "BACKEND_RESPONSE_INVALID",
+      message: "Format aktivitas mahasiswa dari server tidak valid.",
+    });
   }
 
   return parsed.data.items;
@@ -56,7 +60,11 @@ export async function getStudentProgressForLecturer(): Promise<
 
   const parsed = studentProgressListSchema.safeParse(response.body);
   if (!parsed.success) {
-    return [];
+    console.error("Lecturer progress schema validation failed:", parsed.error);
+    throw new BffRequestError(502, {
+      code: "BACKEND_RESPONSE_INVALID",
+      message: "Format progres mahasiswa dari server tidak valid.",
+    });
   }
 
   return parsed.data.items;

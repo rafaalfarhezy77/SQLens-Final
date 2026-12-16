@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Award, ArrowRight } from "lucide-react";
+import { Award, ArrowRight, BookOpen } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getAllModules } from "@/lib/data/learning";
+import { getDashboardSummary } from "@/lib/data/dashboard";
+import { listMaterialsForCurrentUser } from "@/lib/api/server/materials";
+import type { Material } from "@/lib/api/contracts/lecturer";
 
 export const metadata: Metadata = {
   title: "Materi & Modul Pembelajaran",
@@ -14,9 +17,28 @@ export const metadata: Metadata = {
 };
 
 export default async function LearningPage() {
-  const modules = await getAllModules();
-  const completedCount = modules.filter((m) => m.status === "Selesai").length;
-  const totalPercent = Math.round((completedCount / modules.length) * 100);
+  let modules = await getAllModules();
+  let completedCount = 0;
+  let totalPercent = 0;
+  try {
+    const summary = await getDashboardSummary();
+    modules = summary.modules;
+    completedCount = summary.completedModulesCount;
+    totalPercent = summary.overallProgressPercent;
+  } catch {
+    completedCount = modules.filter((m) => m.status === "Selesai").length;
+    totalPercent =
+      modules.length > 0
+        ? Math.round((completedCount / modules.length) * 100)
+        : 0;
+  }
+
+  let lecturerMaterials: Material[] = [];
+  try {
+    lecturerMaterials = await listMaterialsForCurrentUser();
+  } catch {
+    lecturerMaterials = [];
+  }
 
   return (
     <div className="space-y-8">
@@ -63,6 +85,68 @@ export default async function LearningPage() {
           </div>
         </div>
       </div>
+
+      {/* Live Materials Published by Lecturer */}
+      {lecturerMaterials.length > 0 && (
+        <section aria-labelledby="lecturer-materials-heading" className="space-y-4">
+          <div className="flex items-center justify-between border-b-2 border-[#111111] pb-2">
+            <h2
+              id="lecturer-materials-heading"
+              className="text-lg md:text-xl font-black uppercase tracking-tight text-[#111111] flex items-center gap-2"
+            >
+              <BookOpen size={18} />
+              <span>Materi dari Dosen Pengampu</span>
+            </h2>
+            <Badge variant="success">
+              {lecturerMaterials.length} Materi Tersedia
+            </Badge>
+          </div>
+
+          <div className="space-y-4">
+            {lecturerMaterials.map((material) => (
+              <Card key={material.id} variant="white" interactive>
+                <div className="p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-2 flex-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <Badge variant="yellow">{material.topic}</Badge>
+                      <Badge variant="soft-yellow">{material.difficulty}</Badge>
+                    </div>
+                    <h3 className="font-black text-lg uppercase tracking-tight text-[#111111]">
+                      <Link
+                        href={`/dashboard/learning/${material.id}`}
+                        className="hover:underline"
+                      >
+                        {material.title}
+                      </Link>
+                    </h3>
+                    <p className="text-xs md:text-sm font-medium text-black/70 max-w-3xl line-clamp-2">
+                      {material.content}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 pt-2 md:pt-0">
+                    <Button
+                      href={`/dashboard/learning/${material.id}`}
+                      variant="primary"
+                      size="sm"
+                      icon={<ArrowRight size={14} />}
+                    >
+                      Buka Materi
+                    </Button>
+                    <Button
+                      href={`/dashboard/playground?q=${encodeURIComponent(material.sampleSql)}`}
+                      variant="secondary"
+                      size="sm"
+                    >
+                      Coba di Playground
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Module List Grid */}
       <div className="space-y-4">

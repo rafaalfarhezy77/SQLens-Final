@@ -150,7 +150,7 @@ export function LoginForm() {
             id="password"
             name="password"
             type={showPassword ? "text" : "password"}
-            placeholder="Min. 8 characters"
+            placeholder="Min. 6 characters"
             autoComplete="current-password"
             value={passwordVal}
             onChange={(e) => setPasswordVal(e.target.value)}

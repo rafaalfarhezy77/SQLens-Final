@@ -277,21 +277,32 @@ export function DatasetPreview({
                           </td>
                         </tr>
                       ) : (
-                        table.rows.map((row, rowIdx) => (
-                          <tr
-                            key={`${table.name}-${rowIdx}`}
-                            className="border-b border-[#111111]/15 last:border-0 odd:bg-white even:bg-[#F7F7F2]/60 hover:bg-[#FFF9C4]/40 transition-colors"
-                          >
-                            {table.columns.map((column) => (
-                              <td
-                                key={column}
-                                className="p-2 border-r border-[#111111]/20 last:border-r-0 text-black/90 font-medium text-xs"
+                        (() => {
+                          const seen = new Map<string, number>();
+                          return table.rows.map((row) => {
+                            const signature = table.columns
+                              .map((c) => String(row[c] ?? ""))
+                              .join("|");
+                            const occ = seen.get(signature) ?? 0;
+                            seen.set(signature, occ + 1);
+                            const rowKey = `${table.name}-${signature}-${occ}`;
+                            return (
+                              <tr
+                                key={rowKey}
+                                className="border-b border-[#111111]/15 last:border-0 odd:bg-white even:bg-[#F7F7F2]/60 hover:bg-[#FFF9C4]/40 transition-colors"
                               >
-                                {String(row[column] ?? "")}
-                              </td>
-                            ))}
-                          </tr>
-                        ))
+                                {table.columns.map((column) => (
+                                  <td
+                                    key={column}
+                                    className="p-2 border-r border-[#111111]/20 last:border-r-0 text-black/90 font-medium text-xs"
+                                  >
+                                    {String(row[column] ?? "")}
+                                  </td>
+                                ))}
+                              </tr>
+                            );
+                          });
+                        })()
                       )}
                     </tbody>
                   </table>

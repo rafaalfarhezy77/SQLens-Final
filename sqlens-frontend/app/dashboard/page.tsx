@@ -1,14 +1,18 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CardSkeleton } from "@/components/ui/skeleton";
 import { DashboardMetrics } from "@/components/dashboard/dashboard-metrics";
 import { LearningProgress } from "@/components/dashboard/learning-progress";
 import { ContinueLearningCard } from "@/components/dashboard/continue-learning-card";
-import { RecentActivity } from "@/components/dashboard/recent-activity";
-import { TopicsToReview } from "@/components/dashboard/topics-to-review";
+import { RecentQueriesTable } from "@/components/dashboard/recent-queries-table";
 import { WeeklyActivityChart } from "@/components/dashboard/weekly-activity-chart";
+import { TopicsToReview } from "@/components/dashboard/topics-to-review";
 import { QuickActions } from "@/components/dashboard/quick-actions";
+import { getDashboardSummary } from "@/lib/data/dashboard";
+import {
+  buildDashboardSummary,
+  type DashboardSummary,
+} from "@/lib/data/dashboard-summary";
+import { getAllModules } from "@/lib/data/learning";
 
 export const metadata: Metadata = {
   title: "Learning Dashboard",
@@ -16,7 +20,17 @@ export const metadata: Metadata = {
     "Pantau progress belajar SQL kamu, lihat recent query, dan lanjutkan materi yang belum selesai di SQLens Learning Dashboard.",
 };
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  let unavailable = false;
+  let summary: DashboardSummary;
+  try {
+    summary = await getDashboardSummary();
+  } catch {
+    unavailable = true;
+    const baseModules = await getAllModules();
+    summary = buildDashboardSummary([], baseModules);
+  }
+
   return (
     <div className="space-y-8">
       {/* Section 1: Welcome Hero Section */}
@@ -28,10 +42,11 @@ export default function DashboardPage() {
           <div className="space-y-4 max-w-2xl">
             <div className="inline-flex items-center gap-2 flex-wrap">
               <span className="neo-badge neo-badge-dark text-xs py-1 px-2.5">
-                Current Topic: JOIN Fundamentals
+                Topik Berikutnya: {summary.nextModule.title}
               </span>
               <span className="font-mono text-xs font-bold bg-white px-2.5 py-1 border-2 border-[#111111] shadow-[2px_2px_0_#111111] hidden sm:inline-block">
-                Modul 04 &bull; 60% Selesai
+                {summary.nextModule.id} &bull; {summary.overallProgressPercent}%
+                Selesai
               </span>
             </div>
 
@@ -51,7 +66,7 @@ export default function DashboardPage() {
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
-                href="#continue"
+                href={`/dashboard/learning/${summary.nextModule.slug}`}
                 className="neo-btn neo-btn-dark text-xs sm:text-sm py-2.5 px-5"
               >
                 CONTINUE LEARNING &rarr;
@@ -73,32 +88,33 @@ export default function DashboardPage() {
                 SESSION HIGHLIGHT
               </span>
               <span className="text-[10px] font-bold bg-[#FFF3A3] px-2 py-0.5 border border-[#111111]">
-                ACTIVE
+                LIVE
               </span>
             </div>
             <div className="space-y-2">
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-[#666666]">Dataset Aktif:</span>
-                <span className="font-bold text-[#111111]">
-                  Akademik Kampus
+              <div className="flex justify-between items-center text-xs gap-2">
+                <span className="text-[#666666]">Modul Aktif:</span>
+                <span className="font-bold text-[#111111] text-right">
+                  {summary.nextModule.id} ({summary.nextModule.difficulty})
                 </span>
               </div>
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-[#666666]">Target Hari Ini:</span>
+              <div className="flex justify-between items-center text-xs gap-2">
+                <span className="text-[#666666]">Query Berhasil:</span>
                 <span className="font-bold text-[#111111]">
-                  Kuasai INNER JOIN
+                  {summary.successfulQueries} / {summary.totalQueries} (
+                  {summary.successRate}%)
                 </span>
               </div>
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-[#666666]">Rekomendasi Review:</span>
+              <div className="flex justify-between items-center text-xs gap-2">
+                <span className="text-[#666666]">Perlu Review:</span>
                 <span className="font-bold text-[#FF5A5F]">
-                  2 Topik Butuh Cek
+                  {summary.failedQueries} Query Gagal
                 </span>
               </div>
             </div>
             <div className="pt-2 border-t-2 border-[#111111]">
               <Link
-                href="/dashboard/playground?q=SELECT+students.name,+scores.score+FROM+students+JOIN+scores+ON+students.id+=+scores.student_id+WHERE+scores.score+>=+80;"
+                href={`/dashboard/playground?q=${encodeURIComponent(summary.nextModule.sampleQuery)}`}
                 className="neo-btn text-xs py-2 px-3 w-full text-center block hover:bg-[#FFD600]"
               >
                 LATIHAN SEKARANG &rarr;
@@ -109,25 +125,34 @@ export default function DashboardPage() {
       </section>
 
       {/* Section 2: Summary Metrics (4 Cards) */}
-      <DashboardMetrics />
+      <DashboardMetrics
+        queriesCount={summary.totalQueries}
+        completedCount={summary.completedModulesCount}
+        streakDays={summary.activeDaysStreak}
+        reviewCount={summary.failedQueries}
+      />
 
       {/* Section 3: Dual Grid (Learning Progress & Continue Learning) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7">
-          <Suspense fallback={<CardSkeleton />}>
-            <LearningProgress />
-          </Suspense>
+          <LearningProgress
+            modules={summary.modules}
+            overallPercent={summary.overallProgressPercent}
+            unavailable={unavailable}
+          />
         </div>
 
         <div className="lg:col-span-5">
-          <ContinueLearningCard />
+          <ContinueLearningCard
+            module={summary.nextModule}
+            completedCount={summary.completedModulesCount}
+            totalModules={summary.modules.length}
+          />
         </div>
       </div>
 
       {/* Section 4: Recent Queries & Interactive Filter */}
-      <Suspense fallback={<CardSkeleton />}>
-        <RecentActivity />
-      </Suspense>
+      <RecentQueriesTable initialActivities={summary.recentActivities} />
 
       {/* Section 5: Topics to Review & Weekly Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -136,7 +161,11 @@ export default function DashboardPage() {
         </div>
 
         <div className="lg:col-span-7">
-          <WeeklyActivityChart />
+          <WeeklyActivityChart
+            days={summary.weeklyDays}
+            totalQueries={summary.weeklyTotal}
+            peakDay={summary.peakDayLabel}
+          />
         </div>
       </div>
 

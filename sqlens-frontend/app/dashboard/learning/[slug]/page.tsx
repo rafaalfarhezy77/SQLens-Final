@@ -19,6 +19,36 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getModuleBySlug } from "@/lib/data/learning";
+import { getMaterialByIdForCurrentUser } from "@/lib/api/server/materials";
+
+async function resolveLesson(slug: string) {
+  const staticModule = await getModuleBySlug(slug);
+  if (staticModule) {
+    return staticModule;
+  }
+
+  try {
+    const material = await getMaterialByIdForCurrentUser(slug);
+    if (!material) {
+      return null;
+    }
+
+    return {
+      id: material.topic,
+      slug: material.id,
+      title: material.title,
+      difficulty: material.difficulty,
+      description: `Materi kelas topik ${material.topic}`,
+      overview: material.content,
+      keyConcepts: [material.topic, `Tingkat ${material.difficulty}`],
+      sampleQuery: material.sampleSql,
+      queryExplanation:
+        "Contoh kueri dari dosen pengampu yang dapat langsung dijalankan di SQL Playground.",
+    };
+  } catch {
+    return null;
+  }
+}
 
 export async function generateMetadata({
   params,
@@ -26,7 +56,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const lessonModule = await getModuleBySlug(slug);
+  const lessonModule = await resolveLesson(slug);
 
   if (!lessonModule) {
     return {
@@ -47,7 +77,7 @@ export default async function LessonDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const lessonModule = await getModuleBySlug(slug);
+  const lessonModule = await resolveLesson(slug);
 
   if (!lessonModule) {
     notFound();
@@ -81,7 +111,7 @@ export default async function LessonDetailPage({
           <div className="space-y-2">
             <div className="flex items-center gap-2 font-mono text-xs font-bold text-black/60">
               <BookOpen size={14} />
-              <span>DYNAMIC ROUTE: /dashboard/learning/[slug]</span>
+              <span>MODUL PEMBELAJARAN SQLENS</span>
             </div>
             <CardTitle className="text-2xl md:text-3xl">
               {lessonModule.title}

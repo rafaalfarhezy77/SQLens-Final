@@ -1,7 +1,10 @@
 import csv
 import io
 import re
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
+from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -122,7 +125,176 @@ def validate_dataset_sql_statements(
 def _json_value(value: Any) -> str | int | float | bool | None:
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, UUID):
+        return str(value)
     return str(value)
+
+
+def parse_csv_files(files: list[tuple[str, str]]) -> tuple[list[dict[str, Any]], list[str]]:
+    if not files:
+        raise PublicApiError(
+            status_code=400,
+            code="NO_FILES_PROVIDED",
+            message="Setidaknya satu file CSV harus diunggah.",
+        )
+
+    if len(files) > MAX_TABLES:
+        raise PublicApiError(
+            status_code=400,
+            code="EXCEEDED_MAX_TABLES",
+            message=f"Jumlah tabel maksimum yang diperbolehkan adalah {MAX_TABLES}.",
+        )
+
+    parsed_tables: list[dict[str, Any]] = []
+    used_table_names: set[str] = set()
+    ordered_table_names: list[str] = []
+
+    for filename, content_str in files:
+        if len(content_str.encode("utf-8")) > MAX_CONTENT_BYTES:
+            raise PublicApiError(
+                status_code=400,
+                code="FILE_TOO_LARGE",
+                message=f"Ukuran file {filename} melebihi batas maksimum 2 MB.",
+            )
+
+        cleaned_content = content_str.lstrip("\ufeff")
+        reader = csv.reader(io.StringIO(cleaned_content))
+        try:
+            headers = next(reader, None)
+        except Exception as e:
+            raise PublicApiError(
+                status_code=400,
+                code="INVALID_CSV",
+                message=f"File {filename} bukan format CSV yang valid.",
+            ) from e
+
+        if not headers:
+            raise PublicApiError(
+                status_code=400,
+                code="EMPTY_CSV",
+                message=f"File {filename} tidak memiliki baris header atau kosong.",
+            )
+
+        raw_base_name = filename.rsplit(".", 1)[0]
+        table_name = sanitize_identifier(raw_base_name, prefix="tabel")
+        base_tname = table_name
+        counter = 1
+        while table_name in used_table_names:
+            table_name = f"{base_tname}_{counter}"
+            counter += 1
+        used_table_names.add(table_name)
+        ordered_table_names.append(table_name)
+
+        col_names: list[str] = []
+        used_cols: set[str] = set()
+        for i, h in enumerate(headers):
+            cname = sanitize_identifier(h, prefix=f"col_{i+1}")
+            base_cname = cname
+            c_idx = 1
+            while cname in used_cols:
+                cname = f"{base_cname}_{c_idx}"
+                c_idx += 1
+            used_cols.add(cname)
+            col_names.append(cname)
+
+        rows_data: list[list[str]] = []
+        for row in reader:
+            if len(rows_data) >= MAX_ROWS_PER_TABLE:
+                break
+            padded = row[: len(col_names)] + [""] * max(0, len(col_names) - len(row))
+            rows_data.append(padded)
+
+        col_types: list[str] = []
+        for col_idx in range(len(col_names)):
+            col_vals = [r[col_idx] for r in rows_data]
+            col_types.append(infer_column_type(col_vals))
+
+        parsed_tables.append(
+            {
+                "table_name": table_name,
+                "columns": col_names,
+                "types": col_types,
+                "rows": rows_data,
+            }
+        )
+
+    return parsed_tables, ordered_table_names
+
+
+def create_tables_from_parsed_csv(
+    session: Session, schema: str, parsed_tables: list[dict[str, Any]]
+) -> None:
+    for tbl in parsed_tables:
+        tname = tbl["table_name"]
+        col_defs = ", ".join(
+            f'"{cname}" {ctype}'
+            for cname, ctype in zip(tbl["columns"], tbl["types"])
+        )
+        create_sql = f'CREATE TABLE "{schema}"."{tname}" ({col_defs})'
+        session.execute(text(create_sql))
+
+        if tbl["rows"]:
+            cols_str = ", ".join(f'"{c}"' for c in tbl["columns"])
+            placeholders = ", ".join(f":p_{i}" for i in range(len(tbl["columns"])))
+            insert_sql = text(
+                f'INSERT INTO "{schema}"."{tname}" ({cols_str}) VALUES ({placeholders})'
+            )
+
+            for r in tbl["rows"]:
+                params = {
+                    f"p_{i}": cast_value(r[i], tbl["types"][i])
+                    for i in range(len(tbl["columns"]))
+                }
+                session.execute(insert_sql, params)
+
+
+def execute_dataset_sql_in_schema(
+    session: Session,
+    schema: str,
+    validated_statements: list[str],
+    *,
+    error_message: str,
+) -> None:
+    try:
+        timeout_ms = get_settings().sql_statement_timeout_ms
+        session.execute(text(f"SET LOCAL statement_timeout = '{timeout_ms}ms'"))
+        session.execute(text(f'SET search_path = "{schema}"'))
+        for stmt in validated_statements:
+            session.execute(text(stmt))
+        t_count = session.execute(
+            text(
+                "SELECT count(*) FROM information_schema.tables "
+                "WHERE table_schema = :schema AND table_type = 'BASE TABLE'"
+            ),
+            {"schema": schema},
+        ).scalar()
+        if (t_count or 0) > MAX_TABLES:
+            raise PublicApiError(
+                status_code=400,
+                code="EXCEEDED_MAX_TABLES",
+                message=f"Jumlah tabel melebihi batas maksimum {MAX_TABLES}.",
+            )
+        session.execute(text('SET search_path = "public"'))
+    except PublicApiError:
+        session.rollback()
+        session.execute(text('SET search_path = "public"'))
+        session.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
+        session.commit()
+        raise
+    except Exception as e:
+        session.rollback()
+        session.execute(text('SET search_path = "public"'))
+        session.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
+        session.commit()
+        raise PublicApiError(
+            status_code=400,
+            code="SQL_EXECUTION_ERROR",
+            message=error_message,
+        ) from e
 
 
 def sanitize_identifier(raw: str, prefix: str = "item") -> str:
@@ -247,132 +419,14 @@ class CustomDatasetService:
     def import_csv_files(
         self, session: Session, user_id: str, files: list[tuple[str, str]]
     ) -> list[DatasetTableResponse]:
-        if not files:
-            raise PublicApiError(
-                status_code=400,
-                code="NO_FILES_PROVIDED",
-                message="Setidaknya satu file CSV harus diunggah.",
-            )
-
-        if len(files) > MAX_TABLES:
-            raise PublicApiError(
-                status_code=400,
-                code="EXCEEDED_MAX_TABLES",
-                message=f"Jumlah tabel maksimum yang diperbolehkan adalah {MAX_TABLES}.",
-            )
-
+        parsed_tables, _ = parse_csv_files(files)
         schema = self.get_user_schema_name(user_id)
 
-        # Parse and validate all files first
-        parsed_tables = []
-        used_table_names: set[str] = set()
-
-        for filename, content_str in files:
-            if len(content_str.encode("utf-8")) > MAX_CONTENT_BYTES:
-                raise PublicApiError(
-                    status_code=400,
-                    code="FILE_TOO_LARGE",
-                    message=f"Ukuran file {filename} melebihi batas maksimum 2 MB.",
-                )
-
-            # Strip BOM if present
-            cleaned_content = content_str.lstrip("\ufeff")
-            reader = csv.reader(io.StringIO(cleaned_content))
-            try:
-                headers = next(reader, None)
-            except Exception as e:
-                raise PublicApiError(
-                    status_code=400,
-                    code="INVALID_CSV",
-                    message=f"File {filename} bukan format CSV yang valid.",
-                ) from e
-
-            if not headers:
-                raise PublicApiError(
-                    status_code=400,
-                    code="EMPTY_CSV",
-                    message=f"File {filename} tidak memiliki baris header atau kosong.",
-                )
-
-            # Sanitize table name
-            raw_base_name = filename.rsplit(".", 1)[0]
-            table_name = sanitize_identifier(raw_base_name, prefix="tabel")
-            base_tname = table_name
-            counter = 1
-            while table_name in used_table_names:
-                table_name = f"{base_tname}_{counter}"
-                counter += 1
-            used_table_names.add(table_name)
-
-            # Sanitize column names
-            col_names: list[str] = []
-            used_cols: set[str] = set()
-            for i, h in enumerate(headers):
-                cname = sanitize_identifier(h, prefix=f"col_{i+1}")
-                base_cname = cname
-                c_idx = 1
-                while cname in used_cols:
-                    cname = f"{base_cname}_{c_idx}"
-                    c_idx += 1
-                used_cols.add(cname)
-                col_names.append(cname)
-
-            # Read rows
-            rows_data: list[list[str]] = []
-            for row in reader:
-                if len(rows_data) >= MAX_ROWS_PER_TABLE:
-                    break
-                # pad or trim row to header length
-                padded = row[: len(col_names)] + [""] * max(
-                    0, len(col_names) - len(row)
-                )
-                rows_data.append(padded)
-
-            # Infer column types
-            col_types: list[str] = []
-            for col_idx in range(len(col_names)):
-                col_vals = [r[col_idx] for r in rows_data]
-                col_types.append(infer_column_type(col_vals))
-
-            parsed_tables.append(
-                {
-                    "table_name": table_name,
-                    "columns": col_names,
-                    "types": col_types,
-                    "rows": rows_data,
-                }
-            )
-
-        # Create schema and tables in database
         session.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
         session.execute(text(f'CREATE SCHEMA "{schema}"'))
-
-        for tbl in parsed_tables:
-            tname = tbl["table_name"]
-            col_defs = ", ".join(
-                f'"{cname}" {ctype}'
-                for cname, ctype in zip(tbl["columns"], tbl["types"])
-            )
-            create_sql = f'CREATE TABLE "{schema}"."{tname}" ({col_defs})'
-            session.execute(text(create_sql))
-
-            if tbl["rows"]:
-                cols_str = ", ".join(f'"{c}"' for c in tbl["columns"])
-                placeholders = ", ".join(f":p_{i}" for i in range(len(tbl["columns"])))
-                insert_sql = text(
-                    f'INSERT INTO "{schema}"."{tname}" ({cols_str}) VALUES ({placeholders})'
-                )
-
-                for r in tbl["rows"]:
-                    params = {
-                        f"p_{i}": cast_value(r[i], tbl["types"][i])
-                        for i in range(len(tbl["columns"]))
-                    }
-                    session.execute(insert_sql, params)
-
+        create_tables_from_parsed_csv(session, schema, parsed_tables)
         session.commit()
 
-        # Return updated dataset
         _, tables = self.get_custom_dataset(session, user_id)
         return tables
 
@@ -387,34 +441,12 @@ class CustomDatasetService:
         session.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
         session.execute(text(f'CREATE SCHEMA "{schema}"'))
 
-        # Run inside schema and ensure search_path is reset afterwards
-        try:
-            timeout_ms = get_settings().sql_statement_timeout_ms
-            session.execute(text(f"SET LOCAL statement_timeout = '{timeout_ms}ms'"))
-            session.execute(text(f'SET search_path = "{schema}"'))
-            for stmt in validated_statements:
-                session.execute(text(stmt))
-
-            # Check total tables
-            t_count = session.execute(
-                text(
-                    "SELECT count(*) FROM information_schema.tables "
-                    "WHERE table_schema = :schema AND table_type = 'BASE TABLE'"
-                ),
-                {"schema": schema},
-            ).scalar()
-            if (t_count or 0) > MAX_TABLES:
-                session.rollback()
-                self.reset_user_dataset(session, user_id)
-                raise PublicApiError(
-                    status_code=400,
-                    code="EXCEEDED_MAX_TABLES",
-                    message=f"Jumlah tabel melebihi batas maksimum {MAX_TABLES}.",
-                )
-
-            session.commit()
-        finally:
-            session.execute(text('SET search_path = public'))
-            session.commit()
+        execute_dataset_sql_in_schema(
+            session,
+            schema,
+            validated_statements,
+            error_message="Gagal menjalankan skrip SQL pada dataset kustom. Periksa sintaks CREATE TABLE dan INSERT INTO Anda.",
+        )
+        session.commit()
         _, tables = self.get_custom_dataset(session, user_id)
         return tables

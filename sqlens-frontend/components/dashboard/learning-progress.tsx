@@ -1,53 +1,17 @@
-import { getLearningProgress } from "@/lib/data/dashboard";
-import type { LearningTopicItem } from "@/lib/data/dashboard";
+import Link from "next/link";
+import type { LessonModule } from "@/lib/data/learning";
 
-export async function LearningProgress() {
-  let topics: LearningTopicItem[] = [];
-  let unavailable = false;
-  try {
-    topics = await getLearningProgress();
-  } catch {
-    unavailable = true;
-  }
+export interface LearningProgressProps {
+  modules: LessonModule[];
+  overallPercent: number;
+  unavailable?: boolean;
+}
 
-  // Pre-seed with the comprehensive curriculum if topics list is small
-  const curriculumTopics = [
-    {
-      id: "select",
-      title: "01. Basic SELECT & Column Projection",
-      status: "COMPLETED",
-      badgeVariant: "neo-badge-green",
-    },
-    {
-      id: "where",
-      title: "02. Filtering Rows with WHERE & Conditions",
-      status: "COMPLETED",
-      badgeVariant: "neo-badge-green",
-    },
-    {
-      id: "order",
-      title: "03. Sorting Data with ORDER BY & LIMIT",
-      status: "COMPLETED",
-      badgeVariant: "neo-badge-green",
-    },
-    {
-      id: "join",
-      title: "04. Multi-Table Relations with INNER JOIN",
-      status: "IN PROGRESS",
-      badgeVariant: "neo-badge",
-    },
-    {
-      id: "aggregate",
-      title: "05. Grouping Data with GROUP BY & HAVING",
-      status: "NOT STARTED",
-      badgeVariant: "neo-badge-white",
-    },
-  ];
-
-  const completedCount = topics.filter((t) => t.completed).length || 3;
-  const totalCount = curriculumTopics.length;
-  const overallPercent = Math.round((completedCount / totalCount) * 100);
-
+export function LearningProgress({
+  modules,
+  overallPercent,
+  unavailable = false,
+}: LearningProgressProps) {
   return (
     <section
       className="neo-card p-6 sm:p-7 bg-white space-y-6"
@@ -62,7 +26,7 @@ export async function LearningProgress() {
             LEARNING PROGRESS
           </h2>
           <p className="text-xs sm:text-sm text-[#555555] font-medium">
-            Progress materi SQL yang sedang kamu pelajari.
+            Progress materi SQL berdasarkan riwayat query berhasil kamu.
           </p>
         </div>
         <span className="neo-badge neo-badge-dark text-xs">
@@ -96,21 +60,36 @@ export async function LearningProgress() {
         className="space-y-2.5 pt-2 font-mono text-xs"
         aria-label="Daftar Modul Pembelajaran SQL"
       >
-        {curriculumTopics.map((topic) => (
-          <li
-            key={topic.id}
-            className="flex items-center justify-between p-3 bg-[#F7F7F2] border-2 border-[#111111] shadow-[2px_2px_0_#111111] hover:bg-white transition-colors"
-          >
-            <span className="font-bold text-[#111111] truncate pr-2">
-              {topic.title}
-            </span>
-            <span
-              className={`shrink-0 neo-badge ${topic.badgeVariant} text-[10px]`}
-            >
-              {topic.status}
-            </span>
-          </li>
-        ))}
+        {modules.map((topic) => {
+          const badgeVariant =
+            topic.status === "Selesai"
+              ? "neo-badge-green"
+              : topic.status === "Sedang Berjalan"
+                ? "neo-badge"
+                : "neo-badge-white";
+          const statusLabel =
+            topic.status === "Selesai"
+              ? "COMPLETED"
+              : topic.status === "Sedang Berjalan"
+                ? "IN PROGRESS"
+                : "NOT STARTED";
+
+          return (
+            <li key={topic.id}>
+              <Link
+                href={`/dashboard/learning/${topic.slug}`}
+                className="flex items-center justify-between p-3 bg-[#F7F7F2] border-2 border-[#111111] shadow-[2px_2px_0_#111111] hover:bg-white transition-colors"
+              >
+                <span className="font-bold text-[#111111] truncate pr-2">
+                  {topic.id} · {topic.title}
+                </span>
+                <span className={`shrink-0 neo-badge ${badgeVariant} text-[10px]`}>
+                  {statusLabel}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

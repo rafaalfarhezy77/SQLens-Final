@@ -45,13 +45,13 @@ export function LandingHeader() {
             href="#problem"
             className="hover:text-[#FFD600] hover:bg-[#111111] px-2.5 py-1.5 transition-colors"
           >
-            How It Works
+            Why SQLens
           </a>
           <a
             href="#how-it-works"
             className="hover:text-[#FFD600] hover:bg-[#111111] px-2.5 py-1.5 transition-colors"
           >
-            Visual Stages
+            How It Works
           </a>
           <a
             href="#features"
@@ -112,14 +112,14 @@ export function LandingHeader() {
             onClick={() => scrollToSection("problem")}
             className="text-left font-bold uppercase tracking-wider text-sm py-2 border-b border-[#EAEAE4] cursor-pointer"
           >
-            How It Works
+            Why SQLens
           </button>
           <button
             type="button"
             onClick={() => scrollToSection("how-it-works")}
             className="text-left font-bold uppercase tracking-wider text-sm py-2 border-b border-[#EAEAE4] cursor-pointer"
           >
-            Visual Stages
+            How It Works
           </button>
           <button
             type="button"

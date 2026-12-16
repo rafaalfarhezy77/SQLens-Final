@@ -2,17 +2,24 @@ import Link from "next/link";
 import { MobileNavToggle } from "@/components/client/mobile-nav-toggle";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { getSession } from "@/lib/auth/session";
+import {
+  getNavItemsForRole,
+  getTopNavItemsForRole,
+} from "@/lib/constants/navigation";
 
 export async function DashboardHeader() {
   const session = await getSession();
-  const displayName = session?.name || "Student";
+  const displayName = session?.name || "Pengguna";
   const initials =
     displayName
       .split(" ")
+      .filter(Boolean)
       .map((n) => n[0])
       .slice(0, 2)
       .join("")
-      .toUpperCase() || "ST";
+      .toUpperCase() || "SQ";
+  const topNavItems = getTopNavItemsForRole(session?.role);
+  const mobileNavItems = getNavItemsForRole(session?.role);
 
   return (
     <header className="sticky top-0 z-50 bg-[#FFFFFF] border-b-4 border-[#111111] shadow-[0_4px_0_#111111] shrink-0">
@@ -36,9 +43,9 @@ export async function DashboardHeader() {
           </div>
         </Link>
 
-        {/* Desktop Top Navigation Links */}
+        {/* Desktop Top Navigation Links (Role-Aware) */}
         <nav
-          className="hidden md:flex items-center gap-5 lg:gap-6 font-bold text-sm tracking-wide uppercase"
+          className="hidden md:flex items-center gap-4 lg:gap-5 font-bold text-sm tracking-wide uppercase"
           aria-label="Top Navigation"
         >
           <Link
@@ -47,30 +54,15 @@ export async function DashboardHeader() {
           >
             Home
           </Link>
-          <Link
-            href="/dashboard"
-            className="border-2 border-transparent hover:bg-[#111111] hover:text-[#FFD600] px-2.5 py-1.5 transition-all text-[#111111]"
-          >
-            Dashboard
-          </Link>
-          <Link
-            href="/dashboard/playground"
-            className="border-2 border-transparent hover:bg-[#111111] hover:text-[#FFD600] px-2.5 py-1.5 transition-all text-[#111111]"
-          >
-            SQL Playground
-          </Link>
-          <Link
-            href="/dashboard/ai-tutor"
-            className="border-2 border-transparent hover:bg-[#111111] hover:text-[#FFD600] px-2.5 py-1.5 transition-all text-[#111111]"
-          >
-            AI Tutor
-          </Link>
-          <Link
-            href="/dashboard/query-history"
-            className="border-2 border-transparent hover:bg-[#111111] hover:text-[#FFD600] px-2.5 py-1.5 transition-all text-[#111111]"
-          >
-            Query History
-          </Link>
+          {topNavItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="border-2 border-transparent hover:bg-[#111111] hover:text-[#FFD600] px-2.5 py-1.5 transition-all text-[#111111]"
+            >
+              {item.title}
+            </Link>
+          ))}
         </nav>
 
         {/* User Profile & Logout Action */}
@@ -97,7 +89,14 @@ export async function DashboardHeader() {
         </div>
 
         {/* Mobile Hamburger Button */}
-        <MobileNavToggle />
+        <MobileNavToggle
+          user={{
+            name: displayName,
+            email: session?.email || "",
+            role: session?.role || "mahasiswa",
+          }}
+          navItems={mobileNavItems}
+        />
       </div>
     </header>
   );

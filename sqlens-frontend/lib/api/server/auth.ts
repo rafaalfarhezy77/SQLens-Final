@@ -4,12 +4,14 @@ import {
   authenticatedUserSchema,
   type AuthenticatedUser,
 } from "@/lib/api/contracts/auth";
+import { apiErrorSchema } from "@/lib/api/contracts/api-error";
 
 type AuthPayload = {
   email: string;
   password: string;
   name?: string;
   role?: "mahasiswa" | "dosen";
+  inviteCode?: string;
 };
 
 function getBackendBaseUrl(): string | null {
@@ -20,7 +22,12 @@ function getBackendBaseUrl(): string | null {
 export async function authenticateWithBackend(
   path: "/v1/auth/login" | "/v1/auth/register",
   payload: AuthPayload,
-): Promise<{ user?: AuthenticatedUser; error?: string; isWaking?: boolean }> {
+): Promise<{
+  user?: AuthenticatedUser;
+  error?: string;
+  fieldErrors?: Record<string, string[]>;
+  isWaking?: boolean;
+}> {
   const baseUrl = getBackendBaseUrl();
   if (!baseUrl)
     return { error: "Integrasi autentikasi backend belum dikonfigurasi." };
@@ -50,8 +57,19 @@ export async function authenticateWithBackend(
     }
 
     const body: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      const apiError = apiErrorSchema.safeParse(body);
+      if (apiError.success) {
+        return {
+          error: apiError.data.message,
+          fieldErrors: apiError.data.fieldErrors,
+        };
+      }
+      return { error: "Email atau kata sandi tidak dapat diproses." };
+    }
+
     const parsed = authenticatedUserSchema.safeParse(body);
-    if (!response.ok || !parsed.success) {
+    if (!parsed.success) {
       return { error: "Email atau kata sandi tidak dapat diproses." };
     }
     return { user: parsed.data };

@@ -20,6 +20,9 @@
   - [IoT](#6-iot)
   - [Lecturer](#7-lecturer)
   - [Materials](#8-materials)
+  - [AI Tutor](#9-ai-tutor)
+  - [Study Cases](#10-study-cases)
+  - [Shared Datasets](#11-shared-datasets)
 
 ---
 
@@ -35,20 +38,22 @@ Authorization: Bearer <access_token>
 Token diperoleh saat memanggil endpoint `POST /v1/auth/login` atau `POST /v1/auth/register`. Token JWT memiliki masa berlaku 7 hari dan berisi identitas pengguna (`sub`) serta peran pengguna (`role`).
 
 ### 2. Website Utama (Next.js) — BFF Signed Identity
-Website Next.js menggunakan mekanisme server-side **BFF Signed Identity**. Setiap request dari server Next.js ke FastAPI menyertakan 3 header:
+Website Next.js menggunakan mekanisme server-side **BFF Signed Identity**. Setiap request dari server Next.js ke FastAPI menyertakan 4 header:
 
 | Header | Tipe | Deskripsi |
 |---|---|---|
-| `x-sqlens-user-id` | `string` | ID pengguna yang sedang login |
+| `x-sqlens-user-id` | `string` | UUID pengguna yang sedang login |
+| `x-sqlens-user-role` | `string` | Peran pengguna (`"mahasiswa"` \| `"dosen"`). Bila dihilangkan oleh klien lama, signature memakai `{timestamp}.{user_id}` dan role default `"mahasiswa"`. |
 | `x-sqlens-bff-timestamp` | `string` | Unix timestamp saat request dibuat (dalam detik) |
-| `x-sqlens-bff-signature` | `string` | HMAC-SHA256 signature dari `{timestamp}.{user_id}` menggunakan `BFF_SHARED_SECRET` |
+| `x-sqlens-bff-signature` | `string` | HMAC-SHA256 signature dari `{timestamp}.{user_id}.{role}` menggunakan `BFF_SHARED_SECRET` |
 
 > [!IMPORTANT]
 > Signature BFF memiliki masa berlaku **300 detik (5 menit)** dari waktu pembuatan.
 
 **Contoh Header BFF:**
 ```
-x-sqlens-user-id: usr_abc123
+x-sqlens-user-id: 550e8400-e29b-41d4-a716-446655440000
+x-sqlens-user-role: mahasiswa
 x-sqlens-bff-timestamp: 1697712000
 x-sqlens-bff-signature: a1b2c3d4e5f6...
 ```
@@ -138,6 +143,10 @@ Mendaftarkan pengguna baru.
 | `password` | `string` | ✅ | min: 6, max: 128 | Kata sandi |
 | `name` | `string` | ✅ | min: 2, max: 120 | Nama lengkap |
 | `role` | `string` | ❌ | `"mahasiswa"` \| `"dosen"` | Role pengguna (default: `"mahasiswa"`) |
+| `inviteCode` | `string \| null` | ❌ | max: 128 | Kode akses dosen (wajib saat `role: "dosen"`; harus cocok dengan `LECTURER_INVITE_CODE`) |
+
+> [!NOTE]
+> Jika `role: "dosen"` dipilih namun `LECTURER_INVITE_CODE` belum dikonfigurasi, backend mengembalikan `403 LECTURER_REGISTRATION_DISABLED`. Jika `inviteCode` salah atau kosong, backend mengembalikan `403 INVALID_INVITE_CODE`.
 
 **Contoh Request:**
 ```json
@@ -152,10 +161,12 @@ Mendaftarkan pengguna baru.
 **Response `201 Created`:**
 ```json
 {
-  "id": "usr_abc123",
+  "id": "550e8400-e29b-41d4-a716-446655440000",
   "name": "John Doe",
   "email": "john@university.ac.id",
-  "role": "mahasiswa"
+  "role": "mahasiswa",
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "tokenType": "bearer"
 }
 ```
 
@@ -185,7 +196,7 @@ Login pengguna yang sudah terdaftar.
 **Response `200 OK`:**
 ```json
 {
-  "id": "usr_abc123",
+  "id": "550e8400-e29b-41d4-a716-446655440000",
   "name": "John Doe",
   "email": "john@university.ac.id",
   "role": "mahasiswa",
@@ -207,7 +218,7 @@ Memperbarui profil pengguna.
 | Field | Tipe | Wajib | Validasi | Deskripsi |
 |---|---|---|---|---|
 | `name` | `string` | ✅ | min: 2, max: 120 | Nama baru |
-| `avatarUrl` | `string \| null` | ❌ | — | URL avatar (opsional) |
+| `avatarUrl` | `string \| null` | ❌ | — | Opsional (diterima untuk kompatibilitas mundur; saat ini hanya `name` yang disimpan) |
 
 **Contoh Request:**
 ```json
@@ -220,10 +231,12 @@ Memperbarui profil pengguna.
 **Response `200 OK`:**
 ```json
 {
-  "id": "usr_abc123",
+  "id": "550e8400-e29b-41d4-a716-446655440000",
   "name": "John Updated",
   "email": "john@university.ac.id",
-  "role": "mahasiswa"
+  "role": "mahasiswa",
+  "accessToken": null,
+  "tokenType": "bearer"
 }
 ```
 
@@ -245,12 +258,14 @@ Mengeksekusi query SQL dan mengembalikan hasil beserta visualisasi langkah-langk
 
 | Field | Tipe | Wajib | Validasi | Deskripsi |
 |---|---|---|---|---|
-| `query` | `string` | ✅ | min: 5, max: 500 | Query SQL yang akan dieksekusi |
+| `query` | `string` | ✅ | min: 5, max: 500 | Query SQL read-only (`SELECT` atau `WITH ... SELECT`) yang akan dieksekusi |
+| `sharedDatasetId` | `string \| null` | ❌ | UUID | ID dataset kelas bersama opsional agar skema `shared_*` ikut di-resolve di `search_path` (mengembalikan `404 SHARED_DATASET_NOT_FOUND` bila ID tidak valid/tidak aktif) |
 
 **Contoh Request:**
 ```json
 {
-  "query": "SELECT s.name, sc.course, sc.score FROM students s JOIN scores sc ON s.id = sc.student_id WHERE sc.score > 80"
+  "query": "SELECT s.name, sc.course, sc.score FROM students s JOIN scores sc ON s.id = sc.student_id WHERE sc.score > 80",
+  "sharedDatasetId": null
 }
 ```
 
@@ -262,49 +277,50 @@ Mengeksekusi query SQL dan mengembalikan hasil beserta visualisasi langkah-langk
   "executionTimeMs": 12.5,
   "columns": ["name", "course", "score"],
   "rows": [
-    { "name": "Alice", "course": "Database", "score": 95 },
-    { "name": "Bob", "course": "Algorithm", "score": 88 }
+    { "name": "Andi Pratama", "course": "Basis Data", "score": 90 },
+    { "name": "Budi Santoso", "course": "Basis Data", "score": 85 }
   ],
   "totalRows": 2,
   "steps": [
     {
       "stepNumber": 1,
       "clause": "FROM",
-      "title": "Memuat Tabel",
+      "title": "Baca tabel sumber",
       "badge": "FROM",
-      "description": "Membaca data dari tabel students",
-      "explanation": "Langkah pertama adalah memuat semua baris dari tabel sumber.",
+      "description": "Database membaca tabel students (4 baris) dan relasi terkait.",
+      "explanation": "Database membaca tabel students (4 baris) dan relasi terkait.",
       "rowsBeforeCount": 0,
-      "rowsAfterCount": 10,
+      "rowsAfterCount": 8,
       "rowEvaluations": [
         {
-          "id": "row_1",
-          "data": { "id": 1, "name": "Alice", "major": "CS" },
+          "id": "row-1",
+          "data": { "id": 1, "name": "Andi Pratama", "major": "Informatika" },
           "status": "source",
-          "statusText": "Dimuat",
-          "reason": "Baris dimuat dari tabel students."
+          "statusText": "Dipertahankan",
+          "reason": "Baris berasal dari tabel pendidikan."
         }
       ],
       "joinDetails": null,
-      "nodeId": "node_1",
-      "nodeType": "source",
-      "parentIds": null,
-      "operationExpression": null
+      "nodeId": "node-table-students",
+      "nodeType": "TABLE",
+      "parentIds": [],
+      "operationExpression": "FROM students, scores"
     }
   ]
 }
 ```
 
-**Response Error (misalnya `400 Bad Request`):**
+**Response Error (misalnya `400 Bad Request` / `404 Not Found`):**
 ```json
 {
   "status": "error",
   "error": {
-    "code": "FORBIDDEN_STATEMENT",
-    "message": "Hanya pernyataan SELECT yang diizinkan."
+    "code": "READ_ONLY_POLICY_VIOLATION",
+    "message": "Operasi perubahan database tidak diizinkan dalam sandbox edukasi."
   }
 }
 ```
+Kode error yang mungkin dikembalikan pada `POST /v1/query-executions`: `INVALID_QUERY`, `MULTIPLE_STATEMENTS_FORBIDDEN`, `SQL_COMMENTS_FORBIDDEN`, `READ_ONLY_POLICY_VIOLATION`, `RESTRICTED_SCHEMA_OR_TABLE`, `SELECT_ONLY_POLICY`, `SHARED_DATASET_NOT_FOUND` (`404`), `QUERY_EXECUTION_FAILED`, dan `DATABASE_UNAVAILABLE` (`503`).
 
 **Schema Detail — `steps[]` (QueryProcessingStep):**
 
@@ -364,15 +380,15 @@ Mengambil daftar riwayat query pengguna.
 {
   "items": [
     {
-      "id": "qh_abc123",
+      "id": "660e8400-e29b-41d4-a716-446655440001",
       "query": "SELECT * FROM students",
       "status": "success",
       "executedAt": "2024-10-19T10:30:00Z",
       "executionTimeMs": 8.2,
-      "rowCount": 10
+      "rowCount": 4
     },
     {
-      "id": "qh_def456",
+      "id": "660e8400-e29b-41d4-a716-446655440002",
       "query": "SELECT * FROM nonexistent",
       "status": "error",
       "executedAt": "2024-10-19T10:25:00Z",
@@ -603,7 +619,7 @@ Endpoint untuk integrasi data sensor IoT.
 
 Merekam data telemetri dari perangkat IoT.
 
-**Autentikasi:** Tidak diperlukan
+**Autentikasi:** ✅ Diperlukan (`X-IoT-API-Key` jika variabel env `IOT_API_KEY` dikonfigurasi; fallback ke Bearer/BFF auth jika `IOT_API_KEY` kosong)
 
 **Request Body:**
 
@@ -631,7 +647,7 @@ Merekam data telemetri dari perangkat IoT.
 **Response `201 Created`:**
 ```json
 {
-  "id": "iot_abc123",
+  "id": "770e8400-e29b-41d4-a716-446655440001",
   "deviceId": "sensor-001",
   "sensorType": "temperature",
   "value": 28.5,
@@ -654,7 +670,7 @@ Mengambil daftar pembacaan sensor terbaru.
 {
   "items": [
     {
-      "id": "iot_abc123",
+      "id": "770e8400-e29b-41d4-a716-446655440001",
       "deviceId": "sensor-001",
       "sensorType": "temperature",
       "value": 28.5,
@@ -685,9 +701,9 @@ Mengambil daftar aktivitas query mahasiswa.
 {
   "items": [
     {
-      "id": "act_abc123",
-      "studentName": "Alice",
-      "email": "alice@university.ac.id",
+      "id": "880e8400-e29b-41d4-a716-446655440001",
+      "studentName": "Andi Pratama",
+      "email": "andi@university.ac.id",
       "query": "SELECT * FROM students",
       "status": "success",
       "occurredAt": "2024-10-19T10:30:00Z",
@@ -722,8 +738,8 @@ Mengambil data progres belajar mahasiswa.
 {
   "items": [
     {
-      "id": "usr_abc123",
-      "studentName": "Alice",
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "studentName": "Andi Pratama",
       "successfulQueries": 42,
       "progressPercent": 75,
       "latestActivity": "2024-10-19T10:30:00Z"
@@ -761,7 +777,7 @@ Mengambil daftar semua materi pembelajaran.
 {
   "items": [
     {
-      "id": "mat_abc123",
+      "id": "990e8400-e29b-41d4-a716-446655440001",
       "title": "Pengenalan SELECT",
       "topic": "SQL",
       "difficulty": "Dasar",
@@ -790,7 +806,7 @@ Mengambil detail satu materi berdasarkan ID.
 **Response `200 OK`:**
 ```json
 {
-  "id": "mat_abc123",
+  "id": "990e8400-e29b-41d4-a716-446655440001",
   "title": "Pengenalan SELECT",
   "topic": "SQL",
   "difficulty": "Dasar",
@@ -834,7 +850,7 @@ Membuat materi pembelajaran baru.
 **Response `201 Created`:**
 ```json
 {
-  "id": "mat_def456",
+  "id": "990e8400-e29b-41d4-a716-446655440002",
   "title": "Pengenalan JOIN",
   "topic": "SQL",
   "difficulty": "Menengah",
@@ -880,7 +896,7 @@ Memperbarui materi pembelajaran (semua field opsional).
 **Response `200 OK`:**
 ```json
 {
-  "id": "mat_def456",
+  "id": "990e8400-e29b-41d4-a716-446655440002",
   "title": "Pengenalan JOIN (Updated)",
   "topic": "SQL",
   "difficulty": "Menengah",
@@ -953,15 +969,115 @@ Mengirim pertanyaan mahasiswa atau konteks kueri SQL untuk memperoleh penjelasan
 
 ---
 
+### 10. Study Cases
+
+Endpoint untuk mengakses katalog studi kasus terkurasi (`academic`, `ecommerce`, `library`) beserta skema tabel, contoh query, dan tantangan latihan.
+
+---
+
+#### 10.1 `GET /v1/study-cases`
+
+Mengambil daftar ringkasan studi kasus bawaan yang tersedia di sandbox.
+
+**Autentikasi:** ✅ Diperlukan
+
+**Response `200 OK`:**
+```json
+{
+  "items": [
+    {
+      "id": "academic",
+      "title": "Sistem Akademik Kampus",
+      "category": "Pendidikan",
+      "difficulty": "Dasar",
+      "description": "Basis data akademik universitas...",
+      "tableNames": ["students", "scores", "courses"],
+      "sampleQueries": [
+        {
+          "title": "Daftar Mahasiswa Informatika",
+          "query": "SELECT id, name, major FROM students WHERE major = 'Informatika';",
+          "explanation": "Menampilkan data mahasiswa yang berada di jurusan Informatika."
+        }
+      ],
+      "challengesCount": 2
+    }
+  ]
+}
+```
+
+---
+
+#### 10.2 `GET /v1/study-cases/{case_id}`
+
+Mengambil detail lengkap satu studi kasus beserta sampel baris tabel dan soal tantangan.
+
+**Autentikasi:** ✅ Diperlukan
+
+**Response `200 OK`:** Mengembalikan seluruh field ringkasan studi kasus ditambah:
+- `tables[]`: `{ name, description, columns, sampleRows }`
+- `challenges[]`: `{ id, title, description, difficulty, hint, starterQuery }`
+
+---
+
+### 11. Shared Datasets
+
+Endpoint untuk dataset kelas bersama yang dikelola oleh Dosen dan dapat dipilih oleh Mahasiswa di SQL Playground.
+
+---
+
+#### 11.1 `GET /v1/shared-datasets`
+
+Mengambil daftar dataset bersama kelas yang aktif.
+
+**Autentikasi:** ✅ Diperlukan
+
+---
+
+#### 11.2 `GET /v1/shared-datasets/{dataset_id}`
+
+Mengambil detail dataset bersama beserta tabel dan contoh baris (`404 SHARED_DATASET_NOT_FOUND` jika tidak ditemukan).
+
+**Autentikasi:** ✅ Diperlukan
+
+---
+
+#### 11.3 `POST /v1/lecturer/shared-datasets/upload-csv`
+
+Mengunggah dataset kelas bersama dari 1–5 file CSV. Mengembalikan `201 Created` (`SharedDatasetDetailResponse`).
+
+**Autentikasi:** ✅ Diperlukan (Khusus Dosen)
+
+**Request Body:** `{ "title": "string", "description": "string", "files": [{ "filename": "string", "content": "string" }] }`
+
+---
+
+#### 11.4 `POST /v1/lecturer/shared-datasets/upload-sql`
+
+Mengunggah dataset kelas bersama dari skrip `CREATE TABLE` / `INSERT INTO` SQL. Mengembalikan `201 Created` (`SharedDatasetDetailResponse`).
+
+**Autentikasi:** ✅ Diperlukan (Khusus Dosen)
+
+**Request Body:** `{ "title": "string", "description": "string", "sql": "string" }`
+
+---
+
+#### 11.5 `DELETE /v1/lecturer/shared-datasets/{dataset_id}`
+
+Menghapus dataset bersama kelas dan men-drop schema PostgreSQL terkait (hanya oleh dosen pembuat; dosen lain menerima `403 FORBIDDEN`). Mengembalikan `204 No Content`.
+
+**Autentikasi:** ✅ Diperlukan (Khusus Dosen pembuat)
+
+---
+
 ## 📊 Ringkasan Endpoint
 
 | # | Method | Endpoint | Auth | Deskripsi |
 |---|---|---|---|---|
 | — | `GET` | `/health` | ❌ | Health check |
-| 1.1 | `POST` | `/v1/auth/register` | ❌ | Registrasi pengguna |
+| 1.1 | `POST` | `/v1/auth/register` | ❌ | Registrasi pengguna (Mahasiswa / Dosen dengan `inviteCode`) |
 | 1.2 | `POST` | `/v1/auth/login` | ❌ | Login pengguna (menghasilkan JWT) |
 | 1.3 | `PATCH` | `/v1/auth/profile` | ✅ | Update profil |
-| 2.1 | `POST` | `/v1/query-executions` | ✅ | Eksekusi query SQL |
+| 2.1 | `POST` | `/v1/query-executions` | ✅ | Eksekusi query SQL (termasuk `sharedDatasetId` & CTE `WITH`) |
 | 3.1 | `GET` | `/v1/query-history` | ✅ | Daftar riwayat query |
 | 3.2 | `DELETE` | `/v1/query-history` | ✅ | Hapus semua riwayat |
 | 3.3 | `DELETE` | `/v1/query-history/{history_id}` | ✅ | Hapus satu riwayat |
@@ -970,7 +1086,7 @@ Mengirim pertanyaan mahasiswa atau konteks kueri SQL untuk memperoleh penjelasan
 | 5.2 | `POST` | `/v1/datasets/custom/upload-csv` | ✅ | Upload CSV |
 | 5.3 | `POST` | `/v1/datasets/custom/upload-sql` | ✅ | Upload SQL |
 | 5.4 | `DELETE` | `/v1/datasets/custom` | ✅ | Reset dataset kustom |
-| 6.1 | `POST` | `/v1/iot/telemetry` | ❌ | Rekam data IoT |
+| 6.1 | `POST` | `/v1/iot/telemetry` | ✅ (`X-IoT-API-Key` / User) | Rekam data IoT |
 | 6.2 | `GET` | `/v1/iot/readings` | ✅ | Daftar pembacaan IoT |
 | 7.1 | `GET` | `/v1/lecturer/activities` | ✅ (Dosen) | Aktivitas mahasiswa |
 | 7.2 | `GET` | `/v1/lecturer/progress` | ✅ (Dosen) | Progres mahasiswa |
@@ -980,6 +1096,13 @@ Mengirim pertanyaan mahasiswa atau konteks kueri SQL untuk memperoleh penjelasan
 | 8.4 | `PUT` | `/v1/materials/{material_id}` | ✅ (Dosen) | Update materi |
 | 8.5 | `DELETE` | `/v1/materials/{material_id}` | ✅ (Dosen) | Hapus materi |
 | 9.1 | `POST` | `/v1/ai-tutor/ask` | ✅ | Asisten Socratic AI Tutor |
+| 10.1 | `GET` | `/v1/study-cases` | ✅ | Daftar studi kasus |
+| 10.2 | `GET` | `/v1/study-cases/{case_id}` | ✅ | Detail studi kasus |
+| 11.1 | `GET` | `/v1/shared-datasets` | ✅ | Daftar dataset kelas bersama |
+| 11.2 | `GET` | `/v1/shared-datasets/{dataset_id}` | ✅ | Detail dataset kelas bersama |
+| 11.3 | `POST` | `/v1/lecturer/shared-datasets/upload-csv` | ✅ (Dosen) | Upload CSV dataset kelas bersama |
+| 11.4 | `POST` | `/v1/lecturer/shared-datasets/upload-sql` | ✅ (Dosen) | Upload SQL dataset kelas bersama |
+| 11.5 | `DELETE` | `/v1/lecturer/shared-datasets/{dataset_id}` | ✅ (Dosen) | Hapus dataset kelas bersama |
 
 ---
 

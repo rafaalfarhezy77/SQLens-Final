@@ -9,6 +9,7 @@ from app.db.base import Base
 
 class LearningMaterial(Base):
     __tablename__ = "learning_materials"
+    __table_args__ = {"schema": "public"}
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     title: Mapped[str] = mapped_column(String(255), nullable=False)

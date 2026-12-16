@@ -1,7 +1,6 @@
 import { PageHeader } from "@/components/layout/page-header";
 import { MaterialManager } from "@/components/lecturer/material-manager";
 import { SharedDatasetManager } from "@/components/lecturer/shared-dataset-manager";
-import { DEMO_MATERIALS } from "@/lib/features/lecturer/demo-data";
 import { requireDosen } from "@/lib/auth/guards";
 import { listMaterialsForCurrentUser } from "@/lib/api/server/materials";
 import { getSharedDatasets } from "@/lib/api/server/shared-datasets";
@@ -11,15 +10,14 @@ import type { SharedDataset } from "@/lib/api/contracts/shared-datasets";
 export default async function MaterialsPage() {
   await requireDosen();
   let materials: Material[] = [];
+  let materialsError = false;
   let sharedDatasets: SharedDataset[] = [];
 
   try {
     materials = await listMaterialsForCurrentUser();
-    if (materials.length === 0) {
-      materials = DEMO_MATERIALS;
-    }
   } catch {
-    materials = DEMO_MATERIALS;
+    materials = [];
+    materialsError = true;
   }
 
   try {
@@ -35,6 +33,15 @@ export default async function MaterialsPage() {
         badge="DOSEN/ASISTEN"
         description="Kelola modul pembelajaran dan unggah basis data studi kasus tugas kelas untuk mahasiswa."
       />
+      {materialsError ? (
+        <div
+          role="alert"
+          className="border-2 border-[#FF5A5F] bg-red-50 p-4 font-mono text-xs font-bold text-[#FF5A5F] shadow-[3px_3px_0_#FF5A5F]"
+        >
+          Daftar materi belum dapat dimuat dari backend SQLens. Pastikan
+          layanan FastAPI dan PostgreSQL aktif.
+        </div>
+      ) : null}
       <SharedDatasetManager initialDatasets={sharedDatasets} />
       <MaterialManager initialMaterials={materials} />
     </div>

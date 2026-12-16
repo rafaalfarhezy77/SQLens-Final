@@ -11,6 +11,8 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.services.custom_dataset import _json_value
+
 Scalar = str | int | float | bool | None
 Row = dict[str, Scalar]
 
@@ -38,8 +40,7 @@ JOIN_SPLIT_REGEX = re.compile(
 )
 
 
-def _json_value(value: Any) -> Scalar:
-    return value if value is None or isinstance(value, (str, int, float, bool)) else str(value)
+# _json_value is imported from app.services.custom_dataset to keep Decimal/date/UUID formatting identical.
 
 
 def _safe_rows(session: Session, sql: str, fallback: list[Row] | None = None) -> list[Row]:

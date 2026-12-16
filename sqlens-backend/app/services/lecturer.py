@@ -1,9 +1,15 @@
-from datetime import timezone
+from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.query_history import QueryHistory
 from app.models.user import User
+
+
+def _to_utc_iso(dt: datetime) -> str:
+    """Serialize a naive or aware datetime as a UTC ISO-8601 string ending in Z."""
+    utc_dt = dt.astimezone(timezone.utc) if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+    return utc_dt.isoformat().replace("+00:00", "Z")
 
 
 class LecturerService:
@@ -32,11 +38,7 @@ class LecturerService:
 
             name = user.name if user else f"Mahasiswa {hist.user_id[:6]}"
             email = user.email if user else f"{hist.user_id[:6]}@sqlens.edu"
-            occurred_at_iso = (
-                hist.executed_at.replace(tzinfo=timezone.utc).isoformat()
-                if hist.executed_at.tzinfo is None
-                else hist.executed_at.isoformat()
-            )
+            occurred_at_iso = _to_utc_iso(hist.executed_at)
 
             activities.append({
                 "id": hist.id,
@@ -70,13 +72,7 @@ class LecturerService:
                 .limit(1)
             )
 
-            latest_iso = None
-            if latest_hist:
-                latest_iso = (
-                    latest_hist.replace(tzinfo=timezone.utc).isoformat()
-                    if latest_hist.tzinfo is None
-                    else latest_hist.isoformat()
-                )
+            latest_iso = _to_utc_iso(latest_hist) if latest_hist else None
 
             # Cap progress percent at 100%, 20% per successful query milestone
             percent = min(100, int(total_success * 20)) if total_success > 0 else 0

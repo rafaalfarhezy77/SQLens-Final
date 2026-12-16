@@ -15,6 +15,7 @@ export function RegisterForm() {
     initialState,
   );
 
+  const [role, setRole] = useState<"mahasiswa" | "dosen">("mahasiswa");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -22,6 +23,7 @@ export function RegisterForm() {
 
   const nameError = state.fieldErrors?.name?.[0];
   const emailError = state.fieldErrors?.email?.[0];
+  const inviteCodeError = state.fieldErrors?.inviteCode?.[0];
   const passwordError = state.fieldErrors?.password?.[0];
   const confirmPasswordError = state.fieldErrors?.confirmPassword?.[0];
 
@@ -156,13 +158,48 @@ export function RegisterForm() {
         <select
           id="role"
           name="role"
-          defaultValue="mahasiswa"
+          value={role}
+          onChange={(e) => setRole(e.target.value as "mahasiswa" | "dosen")}
           className="w-full bg-[#F7F7F2] border-2 border-[#111111] p-2.5 font-mono text-xs sm:text-sm text-[#111111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
         >
           <option value="mahasiswa">Student (Mahasiswa)</option>
           <option value="dosen">Lecturer / Teaching Assistant (Dosen)</option>
         </select>
       </div>
+
+      {/* Lecturer Invite Code Field */}
+      {role === "dosen" && (
+        <div className="space-y-1">
+          <label
+            htmlFor="inviteCode"
+            className="block font-mono text-xs font-bold uppercase tracking-wider text-[#111111]"
+          >
+            LECTURER INVITE CODE <span className="text-[#FF5A5F]">*</span>
+          </label>
+          <Input
+            id="inviteCode"
+            name="inviteCode"
+            type="password"
+            placeholder="Masukkan kode akses dosen"
+            autoComplete="off"
+            variant={inviteCodeError ? "error" : "default"}
+            aria-invalid={Boolean(inviteCodeError)}
+            aria-describedby={
+              inviteCodeError ? "register-invite-code-error" : undefined
+            }
+            className="p-2.5 text-xs sm:text-sm"
+          />
+          {inviteCodeError && (
+            <p
+              id="register-invite-code-error"
+              role="alert"
+              className="text-[11px] font-mono font-bold text-[#FF5A5F] mt-1 flex items-center gap-1"
+            >
+              <span>✕</span> {inviteCodeError}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Password Field */}
       <div className="space-y-1">

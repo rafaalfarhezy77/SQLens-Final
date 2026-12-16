@@ -20,25 +20,26 @@ Browser
 
 ## Feature surface
 
-- Mahasiswa: dashboard, multi-case SQL Playground (Akademik, E-Commerce, Perpustakaan, Shared Dataset Dosen, Custom DB), learning modules, AI Tutor, IoT monitoring, and Profile.
-- Dosen/Asisten: role-aware dashboard, class shared dataset manager (CSV/SQL upload for students), material/exercise draft management, student activity, student progress, IoT monitoring, and Profile.
-- Lecturer and IoT pages use clearly labelled frontend demo fixtures until their BFF endpoints and live data sources are available; they do not claim live production data.
+- Mahasiswa: dashboard dinamis dari riwayat query, multi-case SQL Playground (Akademik, E-Commerce, Perpustakaan, Shared Dataset Dosen, Custom DB), modul pembelajaran + materi dosen terpublikasi, Query History, AI Tutor (lewat FastAPI `/v1/ai-tutor/ask`), IoT monitoring, dan Profile.
+- Dosen: portal ringkasan live dari BFF, class shared dataset manager (CSV/SQL upload), full CRUD materi ajar (`POST`/`PUT`/`DELETE`), monitoring aktivitas & progres mahasiswa, SQL Playground, AI Tutor, Query History, IoT monitoring, dan Profile.
 
 ## Major routes
 
 | Route | Access | Purpose |
 | --- | --- | --- |
 | `/login`, `/register` | Public | Authentication entry points |
-| `/dashboard` | Mahasiswa | Learning activity/progress dashboard |
-| `/dashboard/playground` | Mahasiswa | BFF-backed SQL Playground |
-| `/dashboard/learning` | Mahasiswa | Learning modules |
-| `/dashboard/ai-tutor` | Mahasiswa | Server-side AI Tutor boundary |
-| `/dashboard/profile` | Both | Session-backed profile display |
-| `/dashboard/lecturer` | Dosen/Asisten | Lecturer dashboard |
-| `/dashboard/lecturer/materials` | Dosen/Asisten | Material/exercise management UI |
-| `/dashboard/lecturer/students` | Dosen/Asisten | Student activity monitoring UI |
-| `/dashboard/lecturer/progress` | Dosen/Asisten | Student progress UI |
-| `/dashboard/iot` | Both | IoT monitoring frontend boundary |
+| `/dashboard` | Authenticated (`requireSession`) | Learning activity/progress dashboard |
+| `/dashboard/playground` | Authenticated (`requireSession`) | BFF-backed SQL Playground |
+| `/dashboard/learning` | Authenticated (`requireSession`) | Curriculum modules & published lecturer materials |
+| `/dashboard/learning/[slug]` | Authenticated (`requireSession`) | Module or lecturer material detail page |
+| `/dashboard/query-history` | Authenticated (`requireSession`) | User query execution history |
+| `/dashboard/ai-tutor` | Authenticated (`requireSession`) | Server-side AI Tutor via FastAPI `/v1/ai-tutor/ask` |
+| `/dashboard/profile` | Authenticated (`requireSession`) | Session-backed profile display & update |
+| `/dashboard/lecturer` | Dosen (`requireDosen`) | Live lecturer overview & shared dataset manager |
+| `/dashboard/lecturer/materials` | Dosen (`requireDosen`) | Material CRUD UI |
+| `/dashboard/lecturer/students` | Dosen (`requireDosen`) | Student activity monitoring UI |
+| `/dashboard/lecturer/progress` | Dosen (`requireDosen`) | Student progress UI |
+| `/dashboard/iot` | Authenticated (`requireSession`) | Live IoT readings monitor |
 
 ## Requirements
 
@@ -55,7 +56,7 @@ copy .env.example .env.local
 npm run dev
 ```
 
-Set `SQLENS_FASTAPI_BASE_URL`, `SQLENS_BFF_SHARED_SECRET`, and `SQLENS_SESSION_SECRET` in `.env.local`, with matching backend values, to enable login, real playground execution, educational datasets, query history, and dashboard activity. `OPENROUTER_API_KEY` and `SQLENS_AI_MODEL` are server-only variables for the AI Tutor. Never use a `NEXT_PUBLIC_` prefix for backend URLs or secrets.
+Set `SQLENS_FASTAPI_BASE_URL`, `SQLENS_BFF_SHARED_SECRET`, and `SQLENS_SESSION_SECRET` in `.env.local`, with matching backend values, to enable login, real playground execution, educational datasets, query history, AI Tutor, and dashboard activity. Never use a `NEXT_PUBLIC_` prefix for backend URLs or secrets.
 
 ## Scripts
 
@@ -83,7 +84,7 @@ Before deployment (for example to Vercel), provide server-only values for the Fa
 
 ## Known limitations
 
-- Backend educational stages are deterministic and limited to `SELECT`, `WHERE`, and basic `INNER JOIN` over the seeded `students`/`scores` dataset. Other valid SELECT statements receive a reduced truthful final-result stage.
-- Public registration creates Mahasiswa accounts. Persisted Dosen accounts can authenticate but must be provisioned by a trusted backend operator until Phase 10B access workflows are designed.
+- Backend educational stages support `FROM`, `JOIN` (single & multi-join), `WHERE`, `GROUP BY`, `HAVING`, `SELECT`, `ORDER BY`, `LIMIT`, and `WITH ... SELECT` CTE over the seeded study cases, lecturer shared datasets, and user custom datasets. Other valid `SELECT` statements receive a reduced truthful final-result stage.
+- Dosen registration via `/register` requires a valid `inviteCode` matching the backend `LECTURER_INVITE_CODE` environment variable.
 - Runtime backend/PostgreSQL and OpenRouter verification depends on local environment configuration.
 - SonarQube Quality Gate, Lighthouse/Core Web Vitals, GitHub Actions execution, and deployment URL require external evidence and are not claimed by this repository.

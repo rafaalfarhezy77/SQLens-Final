@@ -12,7 +12,7 @@ export const datasetTableSchema = z
     name: z.string().min(1),
     columns: z.array(z.string().min(1)),
     rows: z.array(z.record(datasetValueSchema)),
-    relationship: z.string().optional(),
+    relationship: z.string().nullable().optional(),
   })
   .strict();
 

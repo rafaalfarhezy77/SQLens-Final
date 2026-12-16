@@ -13,6 +13,7 @@ from app.schemas.iot import (
 from app.services.iot import IoTService
 
 router = APIRouter(prefix="/iot", tags=["iot"])
+service = IoTService()
 DatabaseSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[TrustedUser, Depends(require_trusted_user)]
 
@@ -23,13 +24,11 @@ def record_telemetry(
     _: Annotated[None, Depends(require_iot_api_key)],
     session: DatabaseSession,
 ) -> IoTReadingResponse:
-    service = IoTService(session)
-    reading = service.record_reading(payload)
+    reading = service.record_reading(session, payload)
     return IoTReadingResponse.model_validate(reading)
 
 
 @router.get("/readings", response_model=IoTReadingListResponse)
 def list_readings(_: CurrentUser, session: DatabaseSession) -> IoTReadingListResponse:
-    service = IoTService(session)
-    readings = service.get_latest_readings()
+    readings = service.get_latest_readings(session)
     return IoTReadingListResponse(items=[IoTReadingResponse.model_validate(r) for r in readings])

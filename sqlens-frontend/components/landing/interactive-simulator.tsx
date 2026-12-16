@@ -2,19 +2,45 @@
 
 import { useState } from "react";
 
-type Stage = "FROM" | "WHERE" | "RESULT";
+type Stage = "FROM" | "JOIN" | "WHERE" | "RESULT";
 
-interface RowData {
+interface StudentScoreRow {
   id: number;
   name: string;
+  major: string;
+  course: string;
   score: number;
-  status?: "kept" | "filtered";
 }
 
-const DATA_INITIAL: RowData[] = [
-  { id: 1, name: "Andi", score: 90 },
-  { id: 2, name: "Budi", score: 85 },
-  { id: 3, name: "Citra", score: 70 },
+const DATA_INITIAL: StudentScoreRow[] = [
+  {
+    id: 1,
+    name: "Andi Pratama",
+    major: "Informatika",
+    course: "Basis Data",
+    score: 90,
+  },
+  {
+    id: 2,
+    name: "Budi Santoso",
+    major: "Sistem Informasi",
+    course: "Basis Data",
+    score: 85,
+  },
+  {
+    id: 3,
+    name: "Citra Dewi",
+    major: "Informatika",
+    course: "Basis Data",
+    score: 70,
+  },
+  {
+    id: 4,
+    name: "Dian Anggraini",
+    major: "Teknik Komputer",
+    course: "Basis Data",
+    score: 65,
+  },
 ];
 
 export function InteractiveSimulator() {
@@ -22,21 +48,28 @@ export function InteractiveSimulator() {
 
   const stageConfig = {
     FROM: {
-      badge: "STAGE 1 / 3 : SOURCE TABLE",
-      explanation: "FROM menentukan dataset awal yang akan diproses.",
+      badge: "STAGE 1 / 4 : SOURCE TABLE",
+      explanation:
+        "FROM membaca 4 baris mahasiswa dari tabel sumber `students` (id, name, major).",
       code: "FROM students",
     },
-    WHERE: {
-      badge: "STAGE 2 / 3 : ROW FILTERING",
+    JOIN: {
+      badge: "STAGE 2 / 4 : RELATIONAL JOIN",
       explanation:
-        "WHERE mengevaluasi predikat (score >= 80). Baris Citra terfilter karena score < 80.",
-      code: "WHERE score >= 80",
+        "JOIN mencocokkan primary key `students.id` dengan foreign key `scores.student_id`.",
+      code: "JOIN scores ON students.id = scores.student_id",
+    },
+    WHERE: {
+      badge: "STAGE 3 / 4 : ROW FILTERING",
+      explanation:
+        "WHERE mengevaluasi predikat (scores.score >= 80). Citra Dewi dan Dian Anggraini terfilter keluar.",
+      code: "WHERE scores.score >= 80",
     },
     RESULT: {
-      badge: "STAGE 3 / 3 : PROJECTION RESULT",
+      badge: "STAGE 4 / 4 : PROJECTION RESULT",
       explanation:
-        "SELECT memproyeksikan kolom akhir (name, score) dari baris yang lolos filter.",
-      code: "SELECT name, score",
+        "SELECT memproyeksikan kolom akhir (students.name, scores.score) dari 2 baris yang lolos filter.",
+      code: "SELECT students.name, scores.score",
     },
   }[activeStage];
 
@@ -52,7 +85,7 @@ export function InteractiveSimulator() {
           Stages:
         </span>
 
-        {(["FROM", "WHERE", "RESULT"] as Stage[]).map((stage, idx) => (
+        {(["FROM", "JOIN", "WHERE", "RESULT"] as Stage[]).map((stage, idx) => (
           <button
             key={stage}
             type="button"
@@ -126,8 +159,24 @@ export function InteractiveSimulator() {
                   scope="col"
                   className="py-2.5 px-3 sm:px-4 text-left font-mono font-bold text-xs uppercase tracking-wider border-b-2 border-r-2 border-[#111111] bg-[#FFF3A3] text-[#111111]"
                 >
-                  score
+                  major
                 </th>
+                {(activeStage === "JOIN" || activeStage === "WHERE") && (
+                  <>
+                    <th
+                      scope="col"
+                      className="py-2.5 px-3 sm:px-4 text-left font-mono font-bold text-xs uppercase tracking-wider border-b-2 border-r-2 border-[#111111] bg-[#FFF3A3] text-[#111111]"
+                    >
+                      course
+                    </th>
+                    <th
+                      scope="col"
+                      className="py-2.5 px-3 sm:px-4 text-left font-mono font-bold text-xs uppercase tracking-wider border-b-2 border-r-2 border-[#111111] bg-[#FFF3A3] text-[#111111]"
+                    >
+                      score
+                    </th>
+                  </>
+                )}
                 {activeStage === "WHERE" && (
                   <th
                     scope="col"
@@ -140,74 +189,88 @@ export function InteractiveSimulator() {
             )}
           </thead>
           <tbody className="divide-y-2 divide-[#111111] bg-white">
-            {activeStage === "RESULT" ? (
-              <>
-                <tr className="border-b-2 border-[#111111]">
-                  <td className="py-2.5 px-3 sm:px-4 font-bold text-sm border-r-2 border-[#111111]">
-                    Andi
-                  </td>
-                  <td className="py-2.5 px-3 sm:px-4 font-mono font-bold text-sm">
-                    90
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-2.5 px-3 sm:px-4 font-bold text-sm border-r-2 border-[#111111]">
-                    Budi
-                  </td>
-                  <td className="py-2.5 px-3 sm:px-4 font-mono font-bold text-sm">
-                    85
-                  </td>
-                </tr>
-              </>
-            ) : (
-              DATA_INITIAL.map((row) => {
-                const isFiltered = activeStage === "WHERE" && row.score < 80;
-                return (
+            {activeStage === "RESULT"
+              ? DATA_INITIAL.filter((row) => row.score >= 80).map((row) => (
                   <tr
                     key={row.id}
-                    className={`border-b-2 border-[#111111] last:border-b-0 ${
-                      isFiltered ? "bg-red-50/70 text-black/50" : ""
-                    }`}
+                    className="border-b-2 border-[#111111] last:border-b-0"
                   >
-                    <td className="py-2.5 px-3 sm:px-4 font-mono font-bold text-sm border-r-2 border-[#111111]">
-                      {row.id}
-                    </td>
-                    <td
-                      className={`py-2.5 px-3 sm:px-4 font-bold text-sm border-r-2 border-[#111111] ${isFiltered ? "line-through" : ""}`}
-                    >
+                    <td className="py-2.5 px-3 sm:px-4 font-bold text-sm border-r-2 border-[#111111]">
                       {row.name}
                     </td>
-                    <td
-                      className={`py-2.5 px-3 sm:px-4 font-mono font-bold text-sm ${activeStage === "WHERE" ? "border-r-2 border-[#111111]" : ""}`}
-                    >
+                    <td className="py-2.5 px-3 sm:px-4 font-mono font-bold text-sm">
                       {row.score}
                     </td>
-                    {activeStage === "WHERE" && (
-                      <td className="py-2 px-3 sm:px-4">
-                        {isFiltered ? (
-                          <span className="neo-badge neo-badge-red text-[10px]">
-                            FILTERED OUT
-                          </span>
-                        ) : (
-                          <span className="neo-badge neo-badge-green text-[10px]">
-                            KEPT (PASS)
-                          </span>
-                        )}
-                      </td>
-                    )}
                   </tr>
-                );
-              })
-            )}
+                ))
+              : DATA_INITIAL.map((row) => {
+                  const isFiltered =
+                    activeStage === "WHERE" && row.score < 80;
+                  return (
+                    <tr
+                      key={row.id}
+                      className={`border-b-2 border-[#111111] last:border-b-0 ${
+                        isFiltered ? "bg-red-50/70 text-black/50" : ""
+                      }`}
+                    >
+                      <td className="py-2.5 px-3 sm:px-4 font-mono font-bold text-sm border-r-2 border-[#111111]">
+                        {row.id}
+                      </td>
+                      <td
+                        className={`py-2.5 px-3 sm:px-4 font-bold text-sm border-r-2 border-[#111111] ${isFiltered ? "line-through" : ""}`}
+                      >
+                        {row.name}
+                      </td>
+                      <td
+                        className={`py-2.5 px-3 sm:px-4 text-xs sm:text-sm ${
+                          activeStage !== "FROM"
+                            ? "border-r-2 border-[#111111]"
+                            : ""
+                        }`}
+                      >
+                        {row.major}
+                      </td>
+                      {(activeStage === "JOIN" || activeStage === "WHERE") && (
+                        <>
+                          <td className="py-2.5 px-3 sm:px-4 text-xs sm:text-sm border-r-2 border-[#111111]">
+                            {row.course}
+                          </td>
+                          <td
+                            className={`py-2.5 px-3 sm:px-4 font-mono font-bold text-sm ${
+                              activeStage === "WHERE"
+                                ? "border-r-2 border-[#111111]"
+                                : ""
+                            }`}
+                          >
+                            {row.score}
+                          </td>
+                        </>
+                      )}
+                      {activeStage === "WHERE" && (
+                        <td className="py-2 px-3 sm:px-4">
+                          {isFiltered ? (
+                            <span className="neo-badge neo-badge-red text-[10px]">
+                              FILTERED OUT
+                            </span>
+                          ) : (
+                            <span className="neo-badge neo-badge-green text-[10px]">
+                              KEPT (PASS)
+                            </span>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
           </tbody>
         </table>
       </div>
 
       {/* Bottom Micro-Explainer */}
-      <div className="mt-4 flex items-center justify-between text-xs font-mono text-[#666666]">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#666666]">
         <span>
-          Tip: Klik tab 1. FROM, 2. WHERE, dan 3. RESULT untuk melihat
-          transformasi data.
+          Tip: Klik tab 1. FROM, 2. JOIN, 3. WHERE, dan 4. RESULT untuk melihat
+          transformasi data nyata.
         </span>
         <span className="font-bold text-[#111111]">Live Simulation</span>
       </div>

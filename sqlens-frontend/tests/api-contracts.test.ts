@@ -22,6 +22,29 @@ describe("query history transport contract", () => {
     expect(result.success).toBe(true);
   });
 
+  it("accepts error history items with null or omitted execution metrics", () => {
+    const result = queryHistoryListResponseSchema.safeParse({
+      items: [
+        {
+          id: "history-err-1",
+          query: "SELECT * FROM unknown_table;",
+          status: "error",
+          executedAt: "2026-09-18T09:35:00Z",
+          executionTimeMs: null,
+          rowCount: null,
+        },
+        {
+          id: "history-err-2",
+          query: "DELETE FROM students;",
+          status: "error",
+          executedAt: "2026-09-18T09:36:00Z",
+        },
+      ],
+    });
+
+    expect(result.success).toBe(true);
+  });
+
   it("rejects an invalid external history payload", () => {
     const result = queryHistoryListResponseSchema.safeParse({
       items: [{ id: "history-1", query: "SELECT 1", status: "unknown" }],
@@ -69,5 +92,25 @@ describe("authenticated user contract", () => {
     });
 
     expect(result.success).toBe(true);
+  });
+});
+
+describe("dataset table contract", () => {
+  it("accepts null or omitted relationship field", async () => {
+    const { datasetTableSchema } = await import("@/lib/api/contracts/datasets");
+    const withNull = datasetTableSchema.safeParse({
+      name: "products",
+      columns: ["id", "name"],
+      rows: [{ id: 1, name: "Laptop" }],
+      relationship: null,
+    });
+    const withoutRel = datasetTableSchema.safeParse({
+      name: "products",
+      columns: ["id", "name"],
+      rows: [{ id: 1, name: "Laptop" }],
+    });
+
+    expect(withNull.success).toBe(true);
+    expect(withoutRel.success).toBe(true);
   });
 });

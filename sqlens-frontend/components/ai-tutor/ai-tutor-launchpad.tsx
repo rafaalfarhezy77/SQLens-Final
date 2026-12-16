@@ -479,8 +479,8 @@ export function AiTutorLaunchpad() {
               Punya Query Tertentu yang Ingin Dibedah?
             </h3>
             <p className="text-xs text-[#555555] font-medium">
-              Buka SQL Playground, ketik query kamu, dan klik &ldquo;Ask AI
-              Tutor&rdquo; untuk membawa query langsung ke halaman ini.
+              Buka SQL Playground, ketik query kamu, dan klik &ldquo;TANYA AI
+              TUTOR&rdquo; untuk membawa query langsung ke halaman ini.
             </p>
           </div>
         </div>

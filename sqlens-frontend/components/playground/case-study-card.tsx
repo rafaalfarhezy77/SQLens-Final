@@ -168,9 +168,9 @@ export function CaseStudyCard({ caseStudy, onSelectQuery }: CaseStudyCardProps) 
             CONTOH QUERY CEPAT:
           </span>
           <div className="flex flex-wrap gap-2">
-            {caseStudy.sampleQueries.map((sq, idx) => (
+            {caseStudy.sampleQueries.map((sq) => (
               <button
-                key={idx}
+                key={`${sq.title}-${sq.query}`}
                 type="button"
                 onClick={() => handleApplyQuery(sq.query)}
                 className="text-xs font-mono font-bold bg-[#F7F7F2] hover:bg-[#FFF3A3] border border-[#111111] px-2.5 py-1 transition-colors flex items-center gap-1.5 shadow-[1px_1px_0_#111111] active:translate-x-[1px] active:translate-y-[1px]"

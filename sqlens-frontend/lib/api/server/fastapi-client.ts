@@ -27,7 +27,7 @@ function getFastApiConfiguration(): { baseUrl: string; sharedSecret: string } {
 
 export async function callAuthenticatedFastApi(
   path: string,
-  init: RequestInit,
+  init: RequestInit & { timeoutMs?: number },
 ): Promise<FastApiResponse> {
   const session = await getSession();
   if (!session) {
@@ -37,6 +37,7 @@ export async function callAuthenticatedFastApi(
     });
   }
 
+  const { timeoutMs = 10_000, ...fetchInit } = init;
   const { baseUrl, sharedSecret } = getFastApiConfiguration();
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const signature = createHmac("sha256", sharedSecret)
@@ -46,17 +47,17 @@ export async function callAuthenticatedFastApi(
   let response: Response;
   try {
     response = await fetch(`${baseUrl}${path}`, {
-      ...init,
+      ...fetchInit,
       cache: "no-store",
       headers: {
         Accept: "application/json",
-        ...init.headers,
+        ...fetchInit.headers,
         "x-sqlens-user-id": session.id,
         "x-sqlens-user-role": session.role,
         "x-sqlens-bff-timestamp": timestamp,
         "x-sqlens-bff-signature": signature,
       },
-      signal: AbortSignal.timeout(5_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     throw new BffRequestError(503, {

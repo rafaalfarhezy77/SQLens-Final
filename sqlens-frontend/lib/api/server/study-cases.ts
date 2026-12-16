@@ -23,7 +23,11 @@ export async function getStudyCases(): Promise<StudyCaseSummary[]> {
 
   const parsed = studyCaseListResponseSchema.safeParse(response.body);
   if (!parsed.success) {
-    return [];
+    console.error("Study cases list schema validation failed:", parsed.error);
+    throw new BffRequestError(502, {
+      code: "BACKEND_RESPONSE_INVALID",
+      message: "Format daftar studi kasus dari server tidak valid.",
+    });
   }
 
   return parsed.data.items;
@@ -51,7 +55,11 @@ export async function getStudyCaseDetail(
 
   const parsed = studyCaseDetailSchema.safeParse(response.body);
   if (!parsed.success) {
-    return null;
+    console.error("Study case detail schema validation failed:", parsed.error);
+    throw new BffRequestError(502, {
+      code: "BACKEND_RESPONSE_INVALID",
+      message: "Format detail studi kasus dari server tidak valid.",
+    });
   }
 
   return parsed.data;

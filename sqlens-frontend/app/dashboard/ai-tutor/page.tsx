@@ -78,7 +78,7 @@ export default async function AiTutorPage({
   }
 
   // Active Consultation State
-  let aiResult = await askAiTutor(promptText);
+  let aiResult = await askAiTutor(promptText, resolvedParams.q);
   if (!aiResult.response) {
     // Fallback to rich offline pedagogical scenario if API key not present
     const fallbackScenario = await getAiResponseForPrompt(promptText);
@@ -147,14 +147,17 @@ export default async function AiTutorPage({
       </section>
 
       {/* Main Educational Reading & Action Experience */}
-      <main id="tutor-consultation-main" aria-label="Hasil Bimbingan AI Tutor">
+      <section
+        id="tutor-consultation-main"
+        aria-label="Hasil Bimbingan AI Tutor"
+      >
         <AiResponseCard
           prompt={promptText}
           queryContext={queryContext}
           response={aiResult.response}
           error={aiResult.error}
         />
-      </main>
+      </section>
     </div>
   );
 }

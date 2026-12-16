@@ -3,11 +3,15 @@ import { Flame, Terminal, BookOpen, AlertCircle } from "lucide-react";
 export interface DashboardMetricsProps {
   queriesCount?: number;
   completedCount?: number;
+  streakDays?: number;
+  reviewCount?: number;
 }
 
 export function DashboardMetrics({
-  queriesCount = 24,
-  completedCount = 4,
+  queriesCount = 0,
+  completedCount = 0,
+  streakDays = 0,
+  reviewCount = 0,
 }: DashboardMetricsProps) {
   return (
     <section aria-label="Learning Summary Metrics">
@@ -64,7 +68,7 @@ export function DashboardMetrics({
               </div>
             </div>
             <p className="font-mono text-3xl sm:text-4xl font-black text-[#111111]">
-              5
+              {streakDays}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t-2 border-[#111111] text-xs font-bold text-[#111111] flex items-center gap-1.5">
@@ -85,7 +89,7 @@ export function DashboardMetrics({
               </div>
             </div>
             <p className="font-mono text-3xl sm:text-4xl font-black text-[#FF5A5F]">
-              2
+              {reviewCount}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t-2 border-[#111111] text-xs font-medium text-[#444444]">
