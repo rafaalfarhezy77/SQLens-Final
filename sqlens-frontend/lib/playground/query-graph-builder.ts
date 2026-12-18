@@ -98,7 +98,7 @@ export function buildQueryFlowGraph(steps: QueryStep[]): QueryFlowGraph {
           createdTableNodes.add(rightNodeId);
           rawNodes.push({
             id: rightNodeId,
-            stepNumber: step.stepNumber,
+            stepNumber: 1,
             type: "TABLE",
             label: `TABLE: ${rightTable}`,
             subtitle: "Relasi Sumber Sekunder",

@@ -3,7 +3,15 @@
 import type React from "react";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Terminal, Play, RotateCcw, AlertCircle, Loader2 } from "lucide-react";
+import {
+  Terminal,
+  Play,
+  RotateCcw,
+  AlertCircle,
+  Loader2,
+  Copy,
+  Check,
+} from "lucide-react";
 import { queryInputSchema } from "@/lib/schemas/query";
 import { DEFAULT_SQL_QUERY } from "@/lib/playground/query-processor";
 
@@ -39,6 +47,7 @@ export function SqlEditor({
 
   const [query, setQuery] = useState(currentQueryFromUrl);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -95,6 +104,17 @@ export function SqlEditor({
   const handleSelectPreset = (presetQuery: string) => {
     setQuery(presetQuery);
     setError(null);
+  };
+
+  const handleCopySql = async () => {
+    if (!query.trim()) return;
+    try {
+      await navigator.clipboard?.writeText(query);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // clipboard API unavailable
+    }
   };
 
   return (
@@ -164,7 +184,7 @@ export function SqlEditor({
             rows={7}
             spellCheck={false}
             className="w-full p-4 font-mono text-xs md:text-sm bg-[#181818] text-[#00D084] border-2 border-[#111111] focus:bg-[#111111] focus:outline-none focus:shadow-[4px_4px_0px_0px_#FFD600] leading-relaxed resize-y transition-shadow"
-            placeholder="Tulis perintah SQL deklaratif di sini (contoh: SELECT * FROM students;)..."
+            placeholder="Tulis perintah SQL di sini (contoh: SELECT * FROM students;)..."
           />
           <div className="absolute right-3 bottom-3 hidden sm:flex items-center gap-1.5 pointer-events-none text-[10px] font-mono font-bold text-white/50 bg-[#222222] px-2 py-0.5 border border-[#444444]">
             <kbd className="font-bold">Ctrl</kbd>+
@@ -220,10 +240,29 @@ export function SqlEditor({
               <RotateCcw size={14} />
               <span>Reset</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => void handleCopySql()}
+              aria-label="Salin Query SQL"
+              className="neo-btn neo-btn-white text-xs py-2 px-3 shadow-[2px_2px_0_#111111] flex items-center gap-1.5 cursor-pointer"
+            >
+              {copied ? (
+                <>
+                  <Check size={14} className="text-[#00A854]" />
+                  <span>Tersalin!</span>
+                </>
+              ) : (
+                <>
+                  <Copy size={14} />
+                  <span>Salin SQL</span>
+                </>
+              )}
+            </button>
           </div>
 
           <div className="flex items-center gap-2 text-[11px] font-mono text-black/50">
-            <span className="hidden md:inline">Skema Zod Aman</span>
+            <span className="hidden md:inline">Validasi Query Otomatis</span>
             <span className="w-1.5 h-1.5 rounded-full bg-[#00D084]" />
             <span>Read-Only Sandbox</span>
           </div>

@@ -195,5 +195,59 @@ describe("QueryVisualization", () => {
     expect(mobileCards).toHaveTextContent("Alasan Evaluasi Engine");
     expect(mobileCards).toHaveTextContent("Source row");
   });
+
+  it("avoids duplicate Step Card description text and avoids double JOIN table prefix", () => {
+    const duplicateDescStep: QueryStep = {
+      ...baseStep,
+      stepNumber: 2,
+      clause: "JOIN scores ON students.id = scores.student_id",
+      title: "Join",
+      description: "INNER JOIN dievaluasi dengan kondisi students.id = scores.student_id.",
+      explanation: "INNER JOIN dievaluasi dengan kondisi students.id = scores.student_id.",
+      joinDetails: {
+        leftTable: "students",
+        rightTable: "scores",
+        leftKey: "students.id",
+        rightKey: "scores.student_id",
+        joinType: "INNER JOIN",
+      },
+    };
+
+    render(<QueryVisualization steps={[baseStep, duplicateDescStep]} />);
+
+    expect(
+      screen.getAllByText(
+        "INNER JOIN dievaluasi dengan kondisi students.id = scores.student_id.",
+      ),
+    ).toHaveLength(1);
+    expect(screen.queryByText("students.students.id")).not.toBeInTheDocument();
+    expect(screen.queryByText("scores.scores.student_id")).not.toBeInTheDocument();
+  });
+
+  it("renders compact non-truncating status labels in node detail panel", async () => {
+    const user = userEvent.setup();
+    const longStatusStep: QueryStep = {
+      ...baseStep,
+      rowEvaluations: [
+        {
+          id: "r1",
+          data: { id: 1 },
+          status: "source",
+          statusText: "Dipertahankan",
+          reason: "Baris sumber",
+        },
+      ],
+    };
+    render(<QueryVisualization steps={[longStatusStep]} />);
+
+    const nodeButtons = screen.getAllByRole("button");
+    const nodeEl = nodeButtons.find((btn) => btn.textContent?.includes("FROM students"));
+    expect(nodeEl).toBeDefined();
+    if (nodeEl) {
+      await user.click(nodeEl);
+      expect(screen.queryByText("Dipertahankan")).not.toBeInTheDocument();
+      expect(screen.getAllByText("SOURCE").length).toBeGreaterThanOrEqual(1);
+    }
+  });
 });
 

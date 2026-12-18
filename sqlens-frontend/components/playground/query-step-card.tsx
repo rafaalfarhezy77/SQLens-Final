@@ -44,6 +44,9 @@ export function QueryStepCard({ step }: QueryStepCardProps) {
   );
   const isActive = activeStepId === step.stepNumber;
   const rowDiff = step.rowsAfterCount - step.rowsBeforeCount;
+  const showSeparateExplanation =
+    Boolean(step.explanation?.trim()) &&
+    step.explanation.trim() !== step.description.trim();
 
   return (
     <div
@@ -97,10 +100,15 @@ export function QueryStepCard({ step }: QueryStepCardProps) {
           <span className="tracking-wide break-words">{step.clause}</span>
         </div>
         <p className="text-xs font-medium text-black/80 leading-relaxed bg-[#F7F7F2]/60 p-2.5 border border-[#111111]/20">
-          {step.description}{" "}
-          <strong className="text-[#111111] font-bold">
-            {step.explanation}
-          </strong>
+          {step.description}
+          {showSeparateExplanation ? (
+            <>
+              {" "}
+              <strong className="text-[#111111] font-bold">
+                {step.explanation}
+              </strong>
+            </>
+          ) : null}
         </p>
       </div>
 

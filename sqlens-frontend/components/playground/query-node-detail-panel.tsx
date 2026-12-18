@@ -166,13 +166,22 @@ export function QueryNodeDetailPanel({
                     <th className="p-1.5 border-r border-black/20 font-black">
                       Data
                     </th>
-                    <th className="p-1.5 font-black text-center w-20">
+                    <th className="p-1.5 font-black text-center w-24">
                       Status
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {node.evaluations.map((item) => (
+                  {node.evaluations.map((item) => {
+                    const compactStatus =
+                      item.status === "keep"
+                        ? "KEEP"
+                        : item.status === "filtered"
+                          ? "FILTERED"
+                          : item.status === "joined"
+                            ? "MATCHED"
+                            : "SOURCE";
+                    return (
                     <tr
                       key={item.id}
                       className="border-b border-black/10 last:border-0 hover:bg-[#FFF3A3]/20"
@@ -190,9 +199,9 @@ export function QueryNodeDetailPanel({
                           ))}
                         </div>
                       </td>
-                      <td className="p-1.5 text-center">
+                      <td className="p-1.5 text-center whitespace-nowrap">
                         <span
-                          className={`text-[9px] font-black px-1.5 py-0.2 border uppercase ${
+                          className={`inline-block text-[9px] font-black px-1.5 py-0.5 border uppercase whitespace-nowrap ${
                             item.status === "keep"
                               ? "bg-green-100 text-green-800 border-green-300"
                               : item.status === "filtered"
@@ -202,11 +211,12 @@ export function QueryNodeDetailPanel({
                                   : "bg-gray-100 text-black border-gray-300"
                           }`}
                         >
-                          {item.statusText || item.status}
+                          {compactStatus}
                         </span>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

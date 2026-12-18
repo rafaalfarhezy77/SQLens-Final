@@ -65,4 +65,22 @@ describe("SqlEditor", () => {
     rerender(<SqlEditor initialQuery="SELECT * FROM products;" />);
     expect(editor.value).toBe("SELECT * FROM products;");
   });
+
+  it("hides developer jargon and supports copying SQL to clipboard", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(<SqlEditor initialQuery="SELECT * FROM students;" />);
+
+    expect(screen.queryByText(/Skema Zod Aman/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Validasi Query Otomatis/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Salin Query SQL/i }));
+    expect(writeText).toHaveBeenCalledWith("SELECT * FROM students;");
+    expect(screen.getByText(/Tersalin!/i)).toBeInTheDocument();
+  });
 });

@@ -42,4 +42,13 @@ describe("CustomDatasetModal Component", () => {
 
     expect(handleClose).toHaveBeenCalledOnce();
   });
+
+  it("calls onClose when Escape key is pressed", () => {
+    const handleClose = vi.fn();
+    render(<CustomDatasetModal isOpen={true} onClose={handleClose} />);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(handleClose).toHaveBeenCalledOnce();
+  });
 });

@@ -15,6 +15,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ExportResultButtons } from "@/components/playground/export-result-buttons";
 import type { QueryExecutionSuccessResponse } from "@/lib/api/contracts/query-execution";
 
 export interface QueryResultProps {
@@ -169,6 +170,7 @@ export function QueryResult({
             <span className="flex items-center gap-1 bg-white px-2.5 py-1 border-2 border-[#111111] shadow-[2px_2px_0px_0px_#111111] text-black font-bold">
               <Clock size={12} className="text-black/60" /> {executionTimeMs}ms
             </span>
+            <ExportResultButtons columns={columns} rows={rows} />
           </div>
         </div>
       </CardHeader>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Upload,
@@ -29,6 +29,17 @@ export function CustomDatasetModal({
   const [sqlContent, setSqlContent] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isUploading) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isUploading, onClose]);
 
   if (!isOpen) return null;
 
@@ -149,6 +160,16 @@ export function CustomDatasetModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="custom-dataset-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isUploading) {
+          onClose();
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !isUploading) {
+          onClose();
+        }
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
     >
       <div className="neo-card bg-white w-full max-w-xl max-h-[90vh] flex flex-col shadow-[6px_6px_0px_0px_#111111] overflow-hidden">

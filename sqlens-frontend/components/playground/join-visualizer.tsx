@@ -7,9 +7,23 @@ interface JoinVisualizerProps {
   stepNumber: number;
 }
 
+function formatQualifiedKey(table: string, key: string): string {
+  const trimmedKey = key.trim();
+  if (trimmedKey.includes(".")) return trimmedKey;
+  return `${table}.${trimmedKey}`;
+}
+
 /** Static, server-compatible explanation of a JOIN step from the base pipeline. */
 export function JoinVisualizer({ details, stepNumber }: JoinVisualizerProps) {
   const headingId = `join-visualizer-heading-${stepNumber}`;
+  const qualifiedLeftKey = formatQualifiedKey(
+    details.leftTable,
+    details.leftKey,
+  );
+  const qualifiedRightKey = formatQualifiedKey(
+    details.rightTable,
+    details.rightKey,
+  );
 
   return (
     <section
@@ -83,11 +97,11 @@ export function JoinVisualizer({ details, stepNumber }: JoinVisualizerProps) {
       <div className="bg-white border border-[#111111] p-3 text-xs text-black/80 font-medium leading-relaxed">
         Baris dari kedua tabel digabung ketika nilai{" "}
         <code className="font-mono font-bold bg-[#F7F7F2] px-1 py-0.5 border border-black/20">
-          {details.leftTable}.{details.leftKey}
+          {qualifiedLeftKey}
         </code>{" "}
         sama dengan{" "}
         <code className="font-mono font-bold bg-[#F7F7F2] px-1 py-0.5 border border-black/20">
-          {details.rightTable}.{details.rightKey}
+          {qualifiedRightKey}
         </code>
         .
       </div>

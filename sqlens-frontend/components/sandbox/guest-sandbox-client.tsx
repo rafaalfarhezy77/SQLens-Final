@@ -7,6 +7,8 @@ import {
   AlertCircle,
   Bot,
   BookOpen,
+  Check,
+  Copy,
   Database,
   History,
   Loader2,
@@ -46,6 +48,7 @@ export function GuestSandboxClient({
     initialQuery || DEFAULT_GUEST_QUERY,
   );
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<
     QueryExecutionSuccessResponse | undefined
@@ -123,6 +126,17 @@ export function GuestSandboxClient({
     setQuery(resetSql);
     setValidationError(null);
     void runGuestQuery(resetSql);
+  };
+
+  const handleCopySql = async () => {
+    if (!query.trim()) return;
+    try {
+      await navigator.clipboard?.writeText(query);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // clipboard API unavailable
+    }
   };
 
   return (
@@ -318,6 +332,25 @@ export function GuestSandboxClient({
                   >
                     <RotateCcw size={14} />
                     <span>Reset</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleCopySql()}
+                    aria-label="Salin Query SQL"
+                    className="neo-btn neo-btn-white text-xs py-2 px-3 shadow-[2px_2px_0_#111111] flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {copied ? (
+                      <>
+                        <Check size={14} className="text-[#00A854]" />
+                        <span>Tersalin!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={14} />
+                        <span>Salin SQL</span>
+                      </>
+                    )}
                   </button>
                 </div>
 
