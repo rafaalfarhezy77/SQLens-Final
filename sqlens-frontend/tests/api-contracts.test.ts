@@ -114,3 +114,15 @@ describe("dataset table contract", () => {
     expect(withoutRel.success).toBe(true);
   });
 });
+
+describe("api error contract", () => {
+  it("accepts optional beginner hint alongside message", async () => {
+    const { apiErrorSchema } = await import("@/lib/api/contracts/api-error");
+    const parsed = apiErrorSchema.safeParse({
+      code: "QUERY_EXECUTION_FAILED",
+      message: "Kolom 'nama_mhs' belum dikenal di WHERE.",
+      hint: "Gunakan nama kolom asli 'name' di WHERE.",
+    });
+    expect(parsed.success).toBe(true);
+  });
+});

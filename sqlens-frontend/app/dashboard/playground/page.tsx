@@ -93,6 +93,7 @@ export default async function PlaygroundPage({
 
   let executionResult: QueryExecutionSuccessResponse | undefined;
   let executionError: string | undefined;
+  let executionErrorHint: string | undefined;
 
   try {
     const response = await executeQueryForCurrentUser({
@@ -103,10 +104,12 @@ export default async function PlaygroundPage({
       executionResult = response.payload;
     } else {
       executionError = response.payload.error.message;
+      executionErrorHint = response.payload.error.hint;
     }
   } catch (error) {
     if (error instanceof BffRequestError) {
       executionError = error.payload.message;
+      executionErrorHint = error.payload.hint;
     } else {
       executionError =
         "Query tidak dapat dijalankan karena layanan SQLens tidak tersedia.";
@@ -211,7 +214,12 @@ export default async function PlaygroundPage({
 
       {/* Query Result Section (Server Component) */}
       <div className="space-y-4">
-        <QueryResult result={executionResult} error={executionError} />
+        <QueryResult
+          result={executionResult}
+          error={executionError}
+          errorHint={executionErrorHint}
+          query={currentQuery}
+        />
       </div>
 
       {/* Query-to-Visual Explanation Section (Server Component) */}

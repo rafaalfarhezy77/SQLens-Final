@@ -8,6 +8,7 @@ export const apiErrorSchema = z
   .object({
     code: z.string().min(1),
     message: z.string().min(1),
+    hint: z.string().min(1).optional(),
     fieldErrors: z.record(z.array(z.string().min(1))).optional(),
   })
   .strict();

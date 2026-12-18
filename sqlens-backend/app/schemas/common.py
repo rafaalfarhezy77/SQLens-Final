@@ -6,6 +6,7 @@ class ApiErrorResponse(BaseModel):
 
     code: str = Field(min_length=1)
     message: str = Field(min_length=1)
+    hint: str | None = Field(default=None, min_length=1)
     field_errors: dict[str, list[str]] | None = Field(
         default=None,
         validation_alias=AliasChoices("field_errors", "fieldErrors"),
