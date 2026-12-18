@@ -52,10 +52,12 @@ export function QueryFlowCanvas({
     if (!containerRef.current || graph.nodes.length === 0) return;
     const containerWidth = containerRef.current.clientWidth;
     const containerHeight = containerRef.current.clientHeight;
+    if (containerWidth === 0 || containerHeight === 0) return;
 
-    const scaleX = (containerWidth - 60) / graph.width;
-    const scaleY = (containerHeight - 60) / graph.height;
-    const newZoom = Math.min(Math.max(Math.min(scaleX, scaleY), 0.5), 1.1);
+    const pad = containerWidth < 480 ? 24 : 56;
+    const scaleX = Math.max(containerWidth - pad, 120) / graph.width;
+    const scaleY = Math.max(containerHeight - pad, 120) / graph.height;
+    const newZoom = Math.min(Math.max(Math.min(scaleX, scaleY), 0.35), 1.1);
 
     const scaledWidth = graph.width * newZoom;
     const scaledHeight = graph.height * newZoom;
@@ -70,6 +72,16 @@ export function QueryFlowCanvas({
   // Initial fit-to-screen on mount or graph change
   useEffect(() => {
     fitToScreen();
+  }, [fitToScreen]);
+
+  // Refit when viewport dimensions change (e.g., side detail panel toggles or window resize)
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined" || !containerRef.current) return;
+    const observer = new ResizeObserver(() => {
+      fitToScreen();
+    });
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
   }, [fitToScreen]);
 
   // Mouse pan handlers
@@ -182,74 +194,80 @@ export function QueryFlowCanvas({
   };
 
   return (
-    <div
-      ref={containerRef}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-      onWheel={handleWheel}
-      role="application"
-      aria-label="Kanvas Topologi Graf Pemrosesan Kueri SQL"
-      className="relative w-full h-[520px] bg-[#F7F7F2] border-2 border-[#111111] overflow-hidden select-none cursor-grab active:cursor-grabbing shadow-[inset_0_0_12px_rgba(0,0,0,0.06)]"
-      style={{
-        backgroundImage: `
-          linear-gradient(to right, rgba(17, 17, 17, 0.08) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(17, 17, 17, 0.08) 1px, transparent 1px)
-        `,
-        backgroundSize: "28px 28px",
-      }}
-    >
-      {/* Topology Header Badge Overlay */}
-      <div className="absolute top-3 left-3 z-10 flex items-center gap-2 pointer-events-none">
-        <span className="neo-badge neo-badge-dark text-[11px] py-1 px-2.5 shadow-[2px_2px_0px_0px_#FFD600]">
-          PACKET TRACER TOPOLOGY
-        </span>
-        <span className="font-mono text-[10px] font-bold bg-white px-2 py-0.5 border border-[#111111] text-[#111111]">
-          Logical Relational Flow
-        </span>
+    <div className="border-2 border-[#111111] bg-[#F7F7F2] shadow-[inset_0_0_12px_rgba(0,0,0,0.06)] overflow-hidden">
+      {/* Docked Top Control Bar (separated from canvas nodes to prevent overlap) */}
+      <div
+        data-testid="topology-control-bar"
+        className="border-b-2 border-[#111111] bg-white px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+      >
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span className="neo-badge neo-badge-dark text-[11px] py-1 px-2.5 shadow-[2px_2px_0px_0px_#FFD600]">
+            PACKET TRACER TOPOLOGY
+          </span>
+          <span className="font-mono text-[10px] font-bold bg-[#F7F7F2] px-2 py-0.5 border border-[#111111] text-[#111111]">
+            Logical Relational Flow
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1 bg-[#F7F7F2] border-2 border-[#111111] p-0.5 shadow-[2px_2px_0px_0px_#111111] shrink-0">
+          <button
+            type="button"
+            onClick={handleZoomIn}
+            title="Perbesar (Zoom In)"
+            className="w-7 h-7 flex items-center justify-center hover:bg-[#FFF3A3] border border-transparent hover:border-[#111111] transition-all cursor-pointer"
+          >
+            <ZoomIn size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={handleZoomOut}
+            title="Perkecil (Zoom Out)"
+            className="w-7 h-7 flex items-center justify-center hover:bg-[#FFF3A3] border border-transparent hover:border-[#111111] transition-all cursor-pointer"
+          >
+            <ZoomOut size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={fitToScreen}
+            title="Paskan ke Layar (Fit to Screen)"
+            className="w-7 h-7 flex items-center justify-center hover:bg-[#FFD600] border border-transparent hover:border-[#111111] transition-all cursor-pointer"
+          >
+            <Maximize2 size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={handleResetZoom}
+            title="Atur Ulang Tampilan (100%)"
+            className="w-7 h-7 flex items-center justify-center hover:bg-white border border-transparent hover:border-[#111111] transition-all cursor-pointer font-mono text-[10px] font-bold"
+          >
+            <RotateCcw size={13} />
+          </button>
+          <span className="px-1.5 font-mono text-[10px] font-bold text-black/60 border-l border-black/20">
+            {Math.round(zoom * 100)}%
+          </span>
+        </div>
       </div>
 
-      {/* Floating Canvas Controls */}
-      <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 bg-white border-2 border-[#111111] p-1 shadow-[3px_3px_0px_0px_#111111]">
-        <button
-          type="button"
-          onClick={handleZoomIn}
-          title="Perbesar (Zoom In)"
-          className="w-7 h-7 flex items-center justify-center hover:bg-[#FFF3A3] border border-transparent hover:border-[#111111] transition-all cursor-pointer"
-        >
-          <ZoomIn size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={handleZoomOut}
-          title="Perkecil (Zoom Out)"
-          className="w-7 h-7 flex items-center justify-center hover:bg-[#FFF3A3] border border-transparent hover:border-[#111111] transition-all cursor-pointer"
-        >
-          <ZoomOut size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={fitToScreen}
-          title="Paskan ke Layar (Fit to Screen)"
-          className="w-7 h-7 flex items-center justify-center hover:bg-[#FFD600] border border-transparent hover:border-[#111111] transition-all cursor-pointer"
-        >
-          <Maximize2 size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={handleResetZoom}
-          title="Atur Ulang Tampilan (100%)"
-          className="w-7 h-7 flex items-center justify-center hover:bg-[#F7F7F2] border border-transparent hover:border-[#111111] transition-all cursor-pointer font-mono text-[10px] font-bold"
-        >
-          <RotateCcw size={13} />
-        </button>
-        <span className="px-1.5 font-mono text-[10px] font-bold text-black/60 border-l border-black/20">
-          {Math.round(zoom * 100)}%
-        </span>
-      </div>
-
-      {/* Interactive Transform Viewport */}
+      {/* Dedicated Canvas Viewport */}
+      <div
+        ref={containerRef}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+        onWheel={handleWheel}
+        role="application"
+        aria-label="Kanvas Topologi Graf Pemrosesan Kueri SQL"
+        className="relative w-full h-[380px] sm:h-[480px] overflow-hidden select-none cursor-grab active:cursor-grabbing"
+        style={{
+          backgroundImage: `
+            linear-gradient(to right, rgba(17, 17, 17, 0.08) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(17, 17, 17, 0.08) 1px, transparent 1px)
+          `,
+          backgroundSize: "28px 28px",
+        }}
+      >
+        {/* Interactive Transform Viewport */}
       <div
         className="w-full h-full transform-gpu transition-transform duration-75 origin-top-left"
         style={{
@@ -453,6 +471,7 @@ export function QueryFlowCanvas({
             </button>
           );
         })}
+        </div>
       </div>
     </div>
   );

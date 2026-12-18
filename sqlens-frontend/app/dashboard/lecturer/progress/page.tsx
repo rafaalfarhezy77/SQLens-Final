@@ -41,7 +41,10 @@ export default async function ProgressPage() {
               className="border-2 border-[#111111] bg-white p-4 shadow-[3px_3px_0_#111111]"
             >
               <h2 className="font-black">{item.studentName}</h2>
-              <p className="text-xs">Query berhasil: {item.successfulQueries}</p>
+              <p className="text-xs">
+                Progres Kurikulum: {item.progressPercent}% · Query berhasil:{" "}
+                {item.successfulQueries}
+              </p>
               <div className="mt-3 h-4 border-2 border-[#111111]">
                 <div
                   className="h-full bg-[#FFD600]"

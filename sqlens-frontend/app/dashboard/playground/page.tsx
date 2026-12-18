@@ -122,31 +122,30 @@ export default async function PlaygroundPage({
     : undefined;
 
   return (
-    <div className="space-y-8">
-      {/* Page Header */}
+    <div className="space-y-4 sm:space-y-5">
+      {/* Compact Page Header */}
       <section
-        className="neo-card-yellow p-6 sm:p-7 relative overflow-hidden"
+        className="neo-card-yellow p-4 sm:p-5 relative overflow-hidden"
         aria-labelledby="playground-title"
       >
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="neo-badge neo-badge-dark text-xs py-0.5 px-2">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="neo-badge neo-badge-dark text-[11px] py-0.5 px-2">
                 LEARNING MODE
               </span>
-              <span className="font-mono text-xs font-bold bg-white px-2 py-0.5 border border-[#111111]">
-                Multi-Studi Kasus & Visualisasi
+              <span className="font-mono text-[11px] font-bold bg-white px-2 py-0.5 border border-[#111111]">
+                Multi-Studi Kasus &amp; Visualisasi
               </span>
             </div>
             <h1
               id="playground-title"
-              className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight leading-none text-[#111111]"
+              className="text-2xl sm:text-3xl font-black uppercase tracking-tight leading-none text-[#111111]"
             >
               SQL PLAYGROUND
             </h1>
-            <p className="text-xs sm:text-sm text-[#111111] font-semibold leading-relaxed max-w-2xl">
-              Pilih studi kasus database, kerjakan tantangan SQL, atau jelajahi
-              skema dataset tugas kelas dengan simulasi alur data step-by-step.
+            <p className="text-xs sm:text-sm text-[#111111] font-semibold leading-snug max-w-2xl">
+              Tulis query SQL, lihat dataset sampel, dan telusuri alur pemrosesan data langkah demi langkah.
             </p>
           </div>
 
@@ -158,7 +157,7 @@ export default async function PlaygroundPage({
                 `Jelaskan alur pemrosesan query berikut pada studi kasus ${activeCaseDetail?.title || "Basis Data"}: ${currentQuery}`,
               )}`}
               id="btn-hero-ask-ai-tutor"
-              className="neo-btn neo-btn-dark text-xs py-2.5 px-4 shadow-[3px_3px_0_#FFD600] flex items-center gap-2"
+              className="neo-btn neo-btn-dark text-xs py-2 px-3.5 shadow-[3px_3px_0_#FFD600] flex items-center gap-2"
             >
               <Sparkles className="w-4 h-4 text-[#FFD600]" />
               <span>TANYA AI TUTOR</span>
@@ -182,7 +181,10 @@ export default async function PlaygroundPage({
       )}
 
       {/* Two Column Section: SQL Editor & Dataset Sandbox */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div
+        id="sql-editor-section"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+      >
         {/* Left: SQL Editor (7 Cols on desktop) */}
         <div className="lg:col-span-7 space-y-4">
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>

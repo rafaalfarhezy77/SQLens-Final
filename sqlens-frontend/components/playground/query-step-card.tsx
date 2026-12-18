@@ -1,12 +1,41 @@
 "use client";
 import { ArrowRight, Check, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { QueryStep } from "@/lib/playground/query-steps";
+import type { QueryStep, StepRowItem } from "@/lib/playground/query-steps";
 import { cn } from "@/lib/utils/cn";
 import { usePlaygroundUiStore } from "@/lib/stores/playground-ui-store";
 
 export interface QueryStepCardProps {
   step: QueryStep;
+}
+
+function renderStatusBadge(status: StepRowItem["status"]) {
+  if (status === "keep") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase bg-[#22c55e] text-white border border-[#111111] shadow-[1px_1px_0px_0px_#111111]">
+        <Check size={11} strokeWidth={3} /> KEEP
+      </span>
+    );
+  }
+  if (status === "filtered") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase bg-[#ef4444] text-white border border-[#111111] shadow-[1px_1px_0px_0px_#111111]">
+        <X size={11} strokeWidth={3} /> FILTERED
+      </span>
+    );
+  }
+  if (status === "joined") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black uppercase bg-[#FFD600] text-[#111111] border border-[#111111] shadow-[1px_1px_0px_0px_#111111]">
+        MATCHED
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase bg-[#F7F7F2] text-[#111111] border border-[#111111] shadow-[1px_1px_0px_0px_#111111]">
+      SOURCE
+    </span>
+  );
 }
 
 export function QueryStepCard({ step }: QueryStepCardProps) {
@@ -63,9 +92,9 @@ export function QueryStepCard({ step }: QueryStepCardProps) {
 
       {/* SQL Clause & Explanation */}
       <div className="px-4 sm:px-5 space-y-2.5">
-        <div className="p-3 bg-[#111111] border-2 border-[#111111] font-mono text-xs font-bold text-[#FFD600] shadow-[2px_2px_0px_0px_#111111] flex items-center gap-2">
-          <span className="text-[#FFD600]/60 select-none">&gt;</span>
-          <span className="tracking-wide">{step.clause}</span>
+        <div className="p-3 bg-[#111111] border-2 border-[#111111] font-mono text-xs font-bold text-[#FFD600] shadow-[2px_2px_0px_0px_#111111] flex items-center gap-2 overflow-x-auto">
+          <span className="text-[#FFD600]/60 select-none shrink-0">&gt;</span>
+          <span className="tracking-wide break-words">{step.clause}</span>
         </div>
         <p className="text-xs font-medium text-black/80 leading-relaxed bg-[#F7F7F2]/60 p-2.5 border border-[#111111]/20">
           {step.description}{" "}
@@ -75,9 +104,53 @@ export function QueryStepCard({ step }: QueryStepCardProps) {
         </p>
       </div>
 
-      {/* Row-by-Row Evaluations Table */}
+      {/* Row-by-Row Evaluations (Stacked Cards on Mobile, 3-Column Table on Desktop) */}
       <div className="px-4 sm:px-5 pb-4">
-        <div className="border-2 border-[#111111] overflow-x-auto shadow-[2px_2px_0px_0px_#111111]">
+        {/* Mobile Stacked Cards */}
+        <div
+          className="md:hidden space-y-2.5"
+          data-testid="mobile-step-evaluations"
+        >
+          {step.rowEvaluations.map((item) => (
+            <div
+              key={item.id}
+              className="border-2 border-[#111111] bg-white p-3 shadow-[2px_2px_0px_0px_#111111] space-y-2.5 font-mono text-xs"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-[#111111]/20 pb-2">
+                <span className="text-[10px] font-black uppercase tracking-wide text-black/60">
+                  Data Baris
+                </span>
+                {renderStatusBadge(item.status)}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {Object.entries(item.data).map(([k, v]) => (
+                  <span
+                    key={k}
+                    className="inline-flex items-center gap-1 text-[11px] bg-[#F7F7F2] px-1.5 py-0.5 border border-[#111111]/30 max-w-full break-words"
+                  >
+                    <span className="font-bold text-black/60">{k}:</span>
+                    <span className="font-medium text-[#111111] break-all">
+                      {String(v)}
+                    </span>
+                  </span>
+                ))}
+              </div>
+
+              <div className="bg-[#FFF3A3]/40 border border-[#111111]/30 p-2 space-y-0.5">
+                <span className="block text-[10px] font-black uppercase tracking-wide text-black/70">
+                  Alasan Evaluasi Engine
+                </span>
+                <p className="text-[11px] font-medium text-[#111111] leading-snug break-words">
+                  {item.reason}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block border-2 border-[#111111] overflow-x-auto shadow-[2px_2px_0px_0px_#111111]">
           <table className="w-full text-left font-mono text-xs">
             <thead className="bg-[#FFF3A3] border-b-2 border-[#111111] select-none">
               <tr>
@@ -117,23 +190,7 @@ export function QueryStepCard({ step }: QueryStepCardProps) {
 
                   {/* Status pill */}
                   <td className="p-2.5 border-r border-[#111111] text-center whitespace-nowrap">
-                    {item.status === "keep" ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase bg-[#22c55e] text-white border border-[#111111] shadow-[1px_1px_0px_0px_#111111]">
-                        <Check size={11} strokeWidth={3} /> KEEP
-                      </span>
-                    ) : item.status === "filtered" ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase bg-[#ef4444] text-white border border-[#111111] shadow-[1px_1px_0px_0px_#111111]">
-                        <X size={11} strokeWidth={3} /> FILTERED
-                      </span>
-                    ) : item.status === "joined" ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black uppercase bg-[#FFD600] text-[#111111] border border-[#111111] shadow-[1px_1px_0px_0px_#111111]">
-                        MATCHED
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase bg-[#F7F7F2] text-[#111111] border border-[#111111] shadow-[1px_1px_0px_0px_#111111]">
-                        SOURCE
-                      </span>
-                    )}
+                    {renderStatusBadge(item.status)}
                   </td>
 
                   {/* Engine explanation */}

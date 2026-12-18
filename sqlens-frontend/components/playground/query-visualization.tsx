@@ -132,7 +132,7 @@ export function QueryVisualization({
               </button>
             </div>
 
-            <StepNavigator totalSteps={steps.length} />
+            <StepNavigator steps={steps} />
           </div>
         </div>
       </CardHeader>

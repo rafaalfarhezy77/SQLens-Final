@@ -79,7 +79,10 @@ describe("CaseStudySelector Component", () => {
     const ecommerceBtn = screen.getByText("E-Commerce & Retail");
     fireEvent.click(ecommerceBtn);
 
-    expect(pushMock).toHaveBeenCalledWith("/dashboard/playground?case=ecommerce");
+    expect(pushMock).toHaveBeenCalledWith(
+      "/dashboard/playground?case=ecommerce",
+      { scroll: false },
+    );
   });
 
   it("navigates with shared parameter when clicking a lecturer dataset", () => {
@@ -94,6 +97,9 @@ describe("CaseStudySelector Component", () => {
     const sharedBtn = screen.getByText("Tugas Praktikum 3");
     fireEvent.click(sharedBtn);
 
-    expect(pushMock).toHaveBeenCalledWith("/dashboard/playground?shared=sh-1");
+    expect(pushMock).toHaveBeenCalledWith(
+      "/dashboard/playground?shared=sh-1",
+      { scroll: false },
+    );
   });
 });

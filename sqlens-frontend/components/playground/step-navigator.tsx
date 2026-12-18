@@ -2,12 +2,74 @@
 
 import { cn } from "@/lib/utils/cn";
 import { usePlaygroundUiStore } from "@/lib/stores/playground-ui-store";
+import type { QueryStep } from "@/lib/playground/query-steps";
+
+export type StepNavigatorStep = Pick<
+  QueryStep,
+  "stepNumber" | "clause" | "badge" | "nodeType" | "title"
+>;
 
 export interface StepNavigatorProps {
-  totalSteps: number;
+  steps: StepNavigatorStep[];
 }
 
-export function StepNavigator({ totalSteps }: StepNavigatorProps) {
+function resolveStageName(step: StepNavigatorStep): string {
+  const candidates = [
+    step.clause.trim().toUpperCase(),
+    (step.nodeType ?? "").trim().toUpperCase(),
+    step.badge.trim().toUpperCase(),
+  ];
+
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    if (candidate.includes("GROUP BY") || candidate.includes("GROUP_BY")) {
+      return "GROUP BY";
+    }
+    if (candidate.includes("ORDER BY") || candidate.includes("ORDER_BY")) {
+      return "ORDER BY";
+    }
+    if (candidate.includes("HAVING")) {
+      return "HAVING";
+    }
+    if (candidate.includes("JOIN")) {
+      return "JOIN";
+    }
+    if (candidate.includes("WHERE")) {
+      return "WHERE";
+    }
+    if (candidate.includes("DISTINCT")) {
+      return "DISTINCT";
+    }
+    if (candidate.includes("LIMIT")) {
+      return "LIMIT";
+    }
+    if (candidate.includes("UNION")) {
+      return "UNION";
+    }
+    if (candidate.includes("FROM") || candidate === "TABLE") {
+      return "FROM";
+    }
+    if (candidate.includes("SELECT")) {
+      return "SELECT";
+    }
+    if (candidate.includes("RESULT")) {
+      return "RESULT";
+    }
+  }
+
+  return (
+    step.clause.trim().toUpperCase() ||
+    step.badge.trim().toUpperCase() ||
+    "STEP"
+  );
+}
+
+export function formatStepPillLabel(step: StepNavigatorStep): string {
+  const prefix = String(step.stepNumber).padStart(2, "0");
+  return `${prefix} ${resolveStageName(step)}`;
+}
+
+export function StepNavigator({ steps }: StepNavigatorProps) {
   const activeStep = usePlaygroundUiStore(
     (state) => state.activeVisualizationStepId,
   );
@@ -45,10 +107,9 @@ export function StepNavigator({ totalSteps }: StepNavigatorProps) {
         Semua (All)
       </button>
 
-      {Array.from({ length: totalSteps }).map((_, i) => {
-        const stepNum = i + 1;
-        const labels = ["01 FROM", "02 JOIN", "03 WHERE", "04 SELECT"];
-        const label = labels[i] || `0${stepNum} STEP`;
+      {steps.map((step) => {
+        const stepNum = step.stepNumber;
+        const label = formatStepPillLabel(step);
 
         return (
           <button

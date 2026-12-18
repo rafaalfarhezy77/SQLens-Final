@@ -24,7 +24,9 @@ export function CaseStudySelector({
     params.set("case", caseId);
     params.delete("shared");
     params.delete("q"); // reset query to default for new study case
-    router.push(`/dashboard/playground?${params.toString()}`);
+    router.push(`/dashboard/playground?${params.toString()}`, {
+      scroll: false,
+    });
   };
 
   const handleSelectShared = (sharedId: string) => {
@@ -32,7 +34,9 @@ export function CaseStudySelector({
     params.set("shared", sharedId);
     params.delete("case");
     params.delete("q");
-    router.push(`/dashboard/playground?${params.toString()}`);
+    router.push(`/dashboard/playground?${params.toString()}`, {
+      scroll: false,
+    });
   };
 
   const activeSharedId = searchParams.get("shared");
@@ -51,9 +55,9 @@ export function CaseStudySelector({
   };
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-black uppercase tracking-wider text-[#111111] flex items-center gap-2">
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] font-black uppercase tracking-wider text-[#111111] flex items-center gap-2">
           <span>PILIH STUDI KASUS & DATABASE</span>
         </p>
         <span className="text-[11px] font-mono font-bold text-[#666666]">
@@ -69,7 +73,7 @@ export function CaseStudySelector({
               key={cs.id}
               type="button"
               onClick={() => handleSelectCase(cs.id)}
-              className={`flex items-center gap-2 px-3 py-2 text-xs font-black uppercase transition-all border-2 border-[#111111] shadow-[2px_2px_0_#111111] active:translate-x-[1px] active:translate-y-[1px] ${
+              className={`flex items-center gap-2 px-2.5 py-1.5 text-xs font-black uppercase transition-all border-2 border-[#111111] shadow-[2px_2px_0_#111111] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer ${
                 isActive
                   ? "bg-[#FFD600] text-[#111111] scale-[1.02]"
                   : "bg-white hover:bg-[#F7F7F2] text-[#333333]"
@@ -95,7 +99,7 @@ export function CaseStudySelector({
               key={sd.id}
               type="button"
               onClick={() => handleSelectShared(sd.id)}
-              className={`flex items-center gap-2 px-3 py-2 text-xs font-black uppercase transition-all border-2 border-[#111111] shadow-[2px_2px_0_#111111] active:translate-x-[1px] active:translate-y-[1px] ${
+              className={`flex items-center gap-2 px-2.5 py-1.5 text-xs font-black uppercase transition-all border-2 border-[#111111] shadow-[2px_2px_0_#111111] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer ${
                 isActive
                   ? "bg-[#00D084] text-[#111111] scale-[1.02]"
                   : "bg-white hover:bg-[#E8F8F0] text-[#333333]"

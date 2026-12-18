@@ -26,7 +26,7 @@ export function LearningProgress({
             LEARNING PROGRESS
           </h2>
           <p className="text-xs sm:text-sm text-[#555555] font-medium">
-            Progress materi SQL berdasarkan riwayat query berhasil kamu.
+            Progress penyelesaian modul kurikulum dan mini-quiz SQL kamu.
           </p>
         </div>
         <span className="neo-badge neo-badge-dark text-xs">

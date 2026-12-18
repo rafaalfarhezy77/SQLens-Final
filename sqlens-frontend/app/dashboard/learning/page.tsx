@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getAllModules } from "@/lib/data/learning";
 import { getDashboardSummary } from "@/lib/data/dashboard";
+import { listLearningProgressForCurrentUser } from "@/lib/api/server/learning-progress";
 import { listMaterialsForCurrentUser } from "@/lib/api/server/materials";
 import type { Material } from "@/lib/api/contracts/lecturer";
 
@@ -39,6 +40,13 @@ export default async function LearningPage() {
   } catch {
     lecturerMaterials = [];
   }
+
+  const progressRecords = await listLearningProgressForCurrentUser().catch(
+    () => [],
+  );
+  const progressByModuleId = new Map(
+    progressRecords.map((item) => [item.moduleId, item]),
+  );
 
   return (
     <div className="space-y-8">
@@ -103,13 +111,20 @@ export default async function LearningPage() {
           </div>
 
           <div className="space-y-4">
-            {lecturerMaterials.map((material) => (
+            {lecturerMaterials.map((material) => {
+              const matStatus = progressByModuleId.get(material.id)?.status;
+              return (
               <Card key={material.id} variant="white" interactive>
                 <div className="p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-2 flex-1">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <Badge variant="yellow">{material.topic}</Badge>
                       <Badge variant="soft-yellow">{material.difficulty}</Badge>
+                      {matStatus === "completed" ? (
+                        <Badge variant="success">Selesai</Badge>
+                      ) : matStatus === "in_progress" ? (
+                        <Badge variant="yellow">Sedang Berjalan</Badge>
+                      ) : null}
                     </div>
                     <h3 className="font-black text-lg uppercase tracking-tight text-[#111111]">
                       <Link
@@ -143,7 +158,8 @@ export default async function LearningPage() {
                   </div>
                 </div>
               </Card>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

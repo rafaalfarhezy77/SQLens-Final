@@ -1,4 +1,5 @@
 import type { QueryHistoryItem } from "@/lib/api/contracts/query-history";
+import type { ModuleProgressItem } from "@/lib/api/contracts/learning-progress";
 import type { LessonModule } from "@/lib/data/learning";
 
 export interface RecentActivityItem {
@@ -40,14 +41,6 @@ export interface DashboardSummary {
   peakDayLabel: string | null;
   recentActivities: RecentActivityItem[];
 }
-
-const MODULE_PATTERNS: Record<string, RegExp> = {
-  "MOD-01": /\bSELECT\b/i,
-  "MOD-02": /\bWHERE\b/i,
-  "MOD-03": /\bJOIN\b/i,
-  "MOD-04": /\b(GROUP\s+BY|HAVING|COUNT|AVG|SUM|MIN|MAX)\b/i,
-  "MOD-05": /\bWITH\b|\(\s*SELECT\b/i,
-};
 
 function relativeTime(timestamp: string, nowMs = Date.now()): string {
   const seconds = Math.max(
@@ -158,6 +151,7 @@ export function buildDashboardSummary(
   historyItems: QueryHistoryItem[],
   baseModules: LessonModule[],
   now: Date = new Date(),
+  moduleProgressItems: ModuleProgressItem[] = [],
 ): DashboardSummary {
   const totalQueries = historyItems.length;
   const successfulList = historyItems.filter(
@@ -170,13 +164,13 @@ export function buildDashboardSummary(
       ? Math.round((successfulQueries / totalQueries) * 100)
       : 0;
 
-  let assignedInProgress = false;
+  const progressMap = new Map(
+    moduleProgressItems.map((item) => [item.moduleId, item]),
+  );
+
   const modules: LessonModule[] = baseModules.map((mod) => {
-    const pattern = MODULE_PATTERNS[mod.id];
-    const isCompleted = pattern
-      ? successfulList.some((item) => pattern.test(item.query))
-      : false;
-    if (isCompleted) {
+    const progress = progressMap.get(mod.id);
+    if (progress?.status === "completed") {
       return {
         ...mod,
         status: "Selesai",
@@ -184,22 +178,18 @@ export function buildDashboardSummary(
       };
     }
 
-    const wasAttempted = pattern
-      ? historyItems.some((item) => pattern.test(item.query))
-      : false;
-    if (!assignedInProgress) {
-      assignedInProgress = true;
+    if (progress?.status === "in_progress") {
       return {
         ...mod,
         status: "Sedang Berjalan",
-        progressPercent: wasAttempted ? 50 : 0,
+        progressPercent: 50,
       };
     }
 
     return {
       ...mod,
       status: "Belum Dimulai",
-      progressPercent: wasAttempted ? 50 : 0,
+      progressPercent: 0,
     };
   });
 
@@ -218,14 +208,20 @@ export function buildDashboardSummary(
     difficulty: "Dasar",
     status: "Belum Dimulai",
     progressPercent: 0,
+    estimatedMinutes: 8,
     description: "",
     overview: "",
+    executionOrderNote: "",
+    detailedSections: [],
+    commonPitfalls: [],
     keyConcepts: [],
     sampleQuery: "SELECT * FROM students;",
     queryExplanation: "",
+    quiz: [],
   };
 
   const nextModule =
+    modules.find((m) => m.status === "Sedang Berjalan") ??
     modules.find((m) => m.status !== "Selesai") ??
     modules[modules.length - 1] ??
     fallbackModule;

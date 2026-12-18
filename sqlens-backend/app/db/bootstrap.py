@@ -5,7 +5,14 @@ from sqlalchemy import select, text
 from app.core.passwords import hash_password
 from app.db.base import Base
 from app.db.session import SessionLocal, engine
-from app.models import IoTReading, LearningMaterial, QueryHistory, SharedDataset, User  # noqa: F401 - registers model metadata
+from app.models import (  # noqa: F401 - registers model metadata
+    IoTReading,
+    LearningMaterial,
+    ModuleProgress,
+    QueryHistory,
+    SharedDataset,
+    User,
+)
 
 
 def bootstrap() -> None:

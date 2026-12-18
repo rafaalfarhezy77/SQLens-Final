@@ -20,17 +20,17 @@ describe("buildDashboardSummary", () => {
     expect(summary.completedModulesCount).toBe(0);
     expect(summary.overallProgressPercent).toBe(0);
     expect(summary.nextModule.id).toBe("MOD-01");
-    expect(summary.modules[0]?.status).toBe("Sedang Berjalan");
+    expect(summary.modules[0]?.status).toBe("Belum Dimulai");
     expect(summary.weeklyTotal).toBe(0);
     expect(summary.peakDayLabel).toBeNull();
   });
 
-  it("computes completed modules, success rate, streak, and next module from real history", () => {
+  it("does not auto-complete modules solely from Playground query history", () => {
     const history: QueryHistoryItem[] = [
       {
         id: "h-1",
         query:
-          "SELECT s.name, sc.score FROM students s JOIN scores sc ON s.id = sc.student_id WHERE sc.score >= 80;",
+          "SELECT s.name, sc.score FROM students s JOIN scores sc ON s.id = sc.student_id WHERE sc.score >= 80 GROUP BY s.name;",
         status: "success",
         executedAt: "2026-12-15T09:00:00Z",
         executionTimeMs: 12,
@@ -50,6 +50,7 @@ describe("buildDashboardSummary", () => {
       history,
       LEARNING_MODULES,
       new Date("2026-12-15T10:00:00Z"),
+      [],
     );
 
     expect(summary.totalQueries).toBe(2);
@@ -57,12 +58,48 @@ describe("buildDashboardSummary", () => {
     expect(summary.failedQueries).toBe(1);
     expect(summary.successRate).toBe(50);
     expect(summary.activeDaysStreak).toBe(2);
-    expect(summary.completedModulesCount).toBe(3);
-    expect(summary.overallProgressPercent).toBe(60);
-    expect(summary.nextModule.id).toBe("MOD-04");
-    expect(summary.modules[3]?.status).toBe("Sedang Berjalan");
+    expect(summary.completedModulesCount).toBe(0);
+    expect(summary.overallProgressPercent).toBe(0);
+    expect(summary.nextModule.id).toBe("MOD-01");
     expect(summary.weeklyTotal).toBe(2);
     expect(summary.peakDayLabel).toBeTruthy();
+  });
+
+  it("computes module progress strictly from persisted moduleProgressItems", () => {
+    const summary = buildDashboardSummary(
+      [],
+      LEARNING_MODULES,
+      new Date("2026-12-15T10:00:00Z"),
+      [
+        {
+          moduleId: "MOD-01",
+          status: "completed",
+          quizScore: 3,
+          quizTotal: 3,
+          startedAt: "2026-12-15T09:00:00Z",
+          completedAt: "2026-12-15T09:05:00Z",
+          updatedAt: "2026-12-15T09:05:00Z",
+        },
+        {
+          moduleId: "MOD-02",
+          status: "in_progress",
+          quizScore: null,
+          quizTotal: null,
+          startedAt: "2026-12-15T09:10:00Z",
+          completedAt: null,
+          updatedAt: "2026-12-15T09:10:00Z",
+        },
+      ],
+    );
+
+    expect(summary.completedModulesCount).toBe(1);
+    expect(summary.overallProgressPercent).toBe(20);
+    expect(summary.modules[0]?.status).toBe("Selesai");
+    expect(summary.modules[0]?.progressPercent).toBe(100);
+    expect(summary.modules[1]?.status).toBe("Sedang Berjalan");
+    expect(summary.modules[1]?.progressPercent).toBe(50);
+    expect(summary.modules[2]?.status).toBe("Belum Dimulai");
+    expect(summary.nextModule.id).toBe("MOD-02");
   });
 });
 

@@ -6,6 +6,7 @@ from app.api.routes import (
     custom_dataset,
     datasets,
     iot,
+    learning_progress,
     lecturer,
     materials,
     query_execution,
@@ -20,6 +21,7 @@ api_router.include_router(auth.router)
 api_router.include_router(custom_dataset.router)
 api_router.include_router(datasets.router)
 api_router.include_router(iot.router)
+api_router.include_router(learning_progress.router)
 api_router.include_router(lecturer.router)
 api_router.include_router(materials.router)
 api_router.include_router(query_execution.router)

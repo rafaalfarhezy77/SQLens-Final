@@ -62,14 +62,16 @@ export function SqlEditor({
       return;
     }
 
-    // 2. Kirim parameter query ke Server Component via URL
+    // 2. Kirim parameter query ke Server Component via URL tanpa melompatkan posisi scroll
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
       params.set("q", query);
       if (sharedDatasetId) {
         params.set("shared", sharedDatasetId);
       }
-      router.push(`/dashboard/playground?${params.toString()}`);
+      router.push(`/dashboard/playground?${params.toString()}`, {
+        scroll: false,
+      });
     });
   };
 
@@ -85,6 +87,7 @@ export function SqlEditor({
         queryString
           ? `/dashboard/playground?${queryString}`
           : "/dashboard/playground",
+        { scroll: false },
       );
     });
   };

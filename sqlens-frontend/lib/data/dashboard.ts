@@ -1,5 +1,6 @@
 import "server-only";
 
+import { listLearningProgressForCurrentUser } from "@/lib/api/server/learning-progress";
 import { listQueryHistoryForCurrentUser } from "@/lib/api/server/query-history";
 import { getAllModules } from "@/lib/data/learning";
 import {
@@ -19,11 +20,17 @@ export {
 };
 
 export async function getDashboardSummary(): Promise<DashboardSummary> {
-  const [history, modules] = await Promise.all([
+  const [history, modules, moduleProgress] = await Promise.all([
     listQueryHistoryForCurrentUser(),
     getAllModules(),
+    listLearningProgressForCurrentUser().catch(() => []),
   ]);
-  return buildDashboardSummary(history.items, modules);
+  return buildDashboardSummary(
+    history.items,
+    modules,
+    new Date(),
+    moduleProgress,
+  );
 }
 
 export async function getRecentActivities(): Promise<RecentActivityItem[]> {

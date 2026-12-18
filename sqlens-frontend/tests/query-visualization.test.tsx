@@ -143,5 +143,57 @@ describe("QueryVisualization", () => {
     await user.click(topoTab);
     expect(screen.getByText("PACKET TRACER TOPOLOGY")).toBeInTheDocument();
   });
+
+  it("renders dynamic StepNavigator pills for simple 2-step queries without JOIN", () => {
+    const simpleSteps: QueryStep[] = [
+      { ...baseStep, stepNumber: 1, clause: "FROM", nodeType: "TABLE" },
+      { ...baseStep, stepNumber: 2, clause: "SELECT", nodeType: "SELECT" },
+    ];
+    render(<QueryVisualization steps={simpleSteps} />);
+
+    expect(screen.getByRole("button", { name: "01 FROM" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "02 SELECT" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "02 JOIN" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders accurate StepNavigator labels for 8-step multi-clause queries", () => {
+    const multiClauseSteps: QueryStep[] = [
+      { ...baseStep, stepNumber: 1, clause: "FROM", nodeType: "TABLE" },
+      { ...baseStep, stepNumber: 2, clause: "JOIN", nodeType: "JOIN" },
+      { ...baseStep, stepNumber: 3, clause: "WHERE", nodeType: "WHERE" },
+      { ...baseStep, stepNumber: 4, clause: "GROUP BY", nodeType: "GROUP_BY" },
+      { ...baseStep, stepNumber: 5, clause: "HAVING", nodeType: "HAVING" },
+      { ...baseStep, stepNumber: 6, clause: "SELECT", nodeType: "SELECT" },
+      { ...baseStep, stepNumber: 7, clause: "ORDER BY", nodeType: "ORDER_BY" },
+      { ...baseStep, stepNumber: 8, clause: "LIMIT", nodeType: "LIMIT" },
+    ];
+    render(<QueryVisualization steps={multiClauseSteps} />);
+
+    expect(screen.getByRole("button", { name: "04 GROUP BY" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "05 HAVING" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "06 SELECT" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "07 ORDER BY" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "08 LIMIT" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /STEP$/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("docks topology control bar outside the graph canvas and renders mobile stacked cards", () => {
+    render(<QueryVisualization steps={[baseStep]} />);
+
+    const controlBar = screen.getByTestId("topology-control-bar");
+    expect(controlBar).toHaveTextContent("PACKET TRACER TOPOLOGY");
+    expect(controlBar).toContainElement(
+      screen.getByTitle("Perbesar (Zoom In)"),
+    );
+    expect(controlBar.className).not.toContain("absolute");
+
+    const mobileCards = screen.getByTestId("mobile-step-evaluations");
+    expect(mobileCards).toHaveTextContent("Alasan Evaluasi Engine");
+    expect(mobileCards).toHaveTextContent("Source row");
+  });
 });
 

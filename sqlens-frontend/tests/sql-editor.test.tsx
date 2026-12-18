@@ -39,6 +39,7 @@ describe("SqlEditor", () => {
 
     expect(push).toHaveBeenCalledWith(
       "/dashboard/playground?q=SELECT+*+FROM+scores+WHERE+score+%3E%3D+80%3B",
+      { scroll: false },
     );
   });
 
@@ -47,7 +48,9 @@ describe("SqlEditor", () => {
     render(<SqlEditor initialQuery="SELECT * FROM students;" />);
 
     await user.click(screen.getByRole("button", { name: "Reset" }));
-    expect(push).toHaveBeenCalledWith("/dashboard/playground");
+    expect(push).toHaveBeenCalledWith("/dashboard/playground", {
+      scroll: false,
+    });
   });
 
   it("synchronizes editor text when initialQuery changes", () => {
