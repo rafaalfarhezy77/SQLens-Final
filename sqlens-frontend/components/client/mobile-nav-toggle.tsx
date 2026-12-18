@@ -60,8 +60,8 @@ export function MobileNavToggle({
                   <span className="font-mono text-xs text-[#555555] block truncate">
                     {user.email ||
                       (user.role === "dosen"
-                        ? "Lecturer Account"
-                        : "Learner Account")}
+                        ? "Akun Dosen"
+                        : "Akun Mahasiswa")}
                   </span>
                 </div>
               </div>
@@ -86,7 +86,7 @@ export function MobileNavToggle({
                     : "hover:bg-[#111111] hover:text-[#FFD600]"
                 }`}
               >
-                Home
+                Beranda
               </Link>
               {navItems.map((item) => {
                 const isActive =

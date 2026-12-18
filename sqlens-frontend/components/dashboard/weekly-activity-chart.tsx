@@ -22,14 +22,14 @@ export function WeeklyActivityChart({
             id="activity-heading"
             className="text-2xl font-black uppercase tracking-tight text-[#111111]"
           >
-            WEEKLY ACTIVITY
+            AKTIVITAS MINGGUAN
           </h2>
           <p className="text-xs text-[#555555] font-medium">
             Frekuensi query yang kamu eksekusi dalam 7 hari terakhir.
           </p>
         </div>
         <span className="font-mono text-xs font-bold bg-[#FFF3A3] border border-[#111111] px-2 py-0.5 shadow-[1px_1px_0_#111111]">
-          {totalQueries} Total Queries
+          {totalQueries} Total Query
         </span>
       </div>
 
@@ -64,7 +64,7 @@ export function WeeklyActivityChart({
             <span>
               Hari paling aktif: <strong>{peakDay}</strong>
             </span>
-            <span className="text-[#00D084] font-bold">&bull; Active</span>
+            <span className="text-[#00D084] font-bold">&bull; Aktif</span>
           </>
         ) : (
           <span>

@@ -5,7 +5,6 @@ import {
   BookOpen,
   Bot,
   UserCheck,
-  Radio,
   GraduationCap,
   ClipboardList,
   History,
@@ -28,7 +27,6 @@ export async function Sidebar() {
     terminal: <Terminal size={16} />,
     "book-open": <BookOpen size={16} />,
     bot: <Bot size={16} />,
-    radio: <Radio size={16} />,
     history: <History size={16} />,
     "graduation-cap": <GraduationCap size={16} />,
     "clipboard-list": <ClipboardList size={16} />,
@@ -44,7 +42,7 @@ export async function Sidebar() {
         {/* Category Header */}
         <div>
           <span className="font-mono text-[11px] font-black tracking-wider uppercase text-[#777777] block mb-3 px-2">
-            {session?.role === "dosen" ? "PORTAL DOSEN" : "LEARNING MENU"}
+            {session?.role === "dosen" ? "PORTAL DOSEN" : "MENU BELAJAR"}
           </span>
           <nav className="space-y-1.5 font-bold text-sm">
             {navItems.map((item) => (
@@ -63,7 +61,7 @@ export async function Sidebar() {
         {/* Pro-Tip Box matching reference */}
         <div className="p-3.5 bg-[#F7F7F2] border-2 border-[#111111]">
           <span className="font-mono text-[10px] font-black uppercase text-[#555555] block mb-1">
-            PRO-TIP
+            TIPS CEPAT
           </span>
           <p className="text-xs text-[#333333] font-medium leading-relaxed">
             Tekan{" "}

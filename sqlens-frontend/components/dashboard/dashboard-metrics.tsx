@@ -14,14 +14,14 @@ export function DashboardMetrics({
   reviewCount = 0,
 }: DashboardMetricsProps) {
   return (
-    <section aria-label="Learning Summary Metrics">
+    <section aria-label="Metrik Ringkasan Belajar">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         {/* Metric 1: Queries Practiced */}
         <article className="neo-card p-5 sm:p-6 bg-white flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#666666]">
-                QUERY PRACTICED
+                QUERY DIJALANKAN
               </span>
               <div className="w-8 h-8 bg-[#F7F7F2] border-2 border-[#111111] flex items-center justify-center shadow-[1px_1px_0_#111111]">
                 <Terminal size={15} className="text-[#111111]" />
@@ -41,7 +41,7 @@ export function DashboardMetrics({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#666666]">
-                LESSONS COMPLETED
+                MODUL SELESAI
               </span>
               <div className="w-8 h-8 bg-[#E8F8F0] border-2 border-[#111111] flex items-center justify-center shadow-[1px_1px_0_#111111]">
                 <BookOpen size={15} className="text-[#006633]" />
@@ -61,7 +61,7 @@ export function DashboardMetrics({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#666666]">
-                LEARNING STREAK
+                STREAK BELAJAR
               </span>
               <div className="w-8 h-8 bg-white border-2 border-[#111111] flex items-center justify-center shadow-[1px_1px_0_#111111]">
                 <Flame size={15} className="text-[#FF5A5F] fill-current" />
@@ -82,7 +82,7 @@ export function DashboardMetrics({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#666666]">
-                NEEDS REVIEW
+                PERLU DITINJAU
               </span>
               <div className="w-8 h-8 bg-[#FEECEC] border-2 border-[#111111] flex items-center justify-center shadow-[1px_1px_0_#111111]">
                 <AlertCircle size={15} className="text-[#FF5A5F]" />

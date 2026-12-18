@@ -7,10 +7,15 @@ import { cn } from "@/lib/utils/cn";
 
 export interface LogoutButtonProps {
   className?: string;
+  label?: string;
   onBeforeLogout?: () => void;
 }
 
-export function LogoutButton({ className, onBeforeLogout }: LogoutButtonProps) {
+export function LogoutButton({
+  className,
+  label = "Keluar Sesi",
+  onBeforeLogout,
+}: LogoutButtonProps) {
   const [isPending, startTransition] = useTransition();
 
   const handleLogout = () => {
@@ -21,7 +26,7 @@ export function LogoutButton({ className, onBeforeLogout }: LogoutButtonProps) {
   };
 
   const baseStyles =
-    "flex items-center justify-center gap-2 w-full py-2 px-3 text-xs font-bold uppercase tracking-wider border-2 border-[#111111] bg-[#FFFFFF] text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-[#FFD600] hover:shadow-[3px_3px_0px_0px_#111111] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none";
+    "flex items-center justify-center gap-2 w-full py-2 px-3 text-xs font-bold uppercase tracking-wider whitespace-nowrap border-2 border-[#111111] bg-[#FFFFFF] text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-[#FFD600] hover:shadow-[3px_3px_0px_0px_#111111] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none";
 
   return (
     <button
@@ -32,11 +37,11 @@ export function LogoutButton({ className, onBeforeLogout }: LogoutButtonProps) {
       title="Keluar dari sesi dan hapus cookie"
     >
       {isPending ? (
-        <Loader2 size={14} className="animate-spin" />
+        <Loader2 size={14} className="animate-spin shrink-0" />
       ) : (
-        <LogOut size={14} />
+        <LogOut size={14} className="shrink-0" />
       )}
-      <span>{isPending ? "Mengeluarkan..." : "Keluar Sesi (Logout)"}</span>
+      <span>{isPending ? "Mengeluarkan..." : label}</span>
     </button>
   );
 }

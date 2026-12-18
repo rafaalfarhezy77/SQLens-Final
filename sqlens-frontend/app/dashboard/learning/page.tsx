@@ -57,7 +57,7 @@ export default async function LearningPage() {
         description="Jalur belajar terstruktur untuk menguasai basis data relasional dari proyeksi dasar hingga nested subquery."
         actions={
           <div className="flex items-center gap-2">
-            <Badge variant="yellow">Semester 3 Gasal</Badge>
+            <Badge variant="yellow">Kurikulum SQL Dasar–Lanjut</Badge>
           </div>
         }
       />

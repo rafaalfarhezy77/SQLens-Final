@@ -501,17 +501,17 @@ export default async function HomePage() {
                 </p>
               </article>
 
-              {/* Feature 8: Query History & Monitoring IoT */}
+              {/* Feature 8: Query History & Evaluasi */}
               <article className="neo-card p-6">
                 <div className="w-12 h-12 bg-[#FFD600] border-2 border-[#111111] shadow-[3px_3px_0_#111111] flex items-center justify-center mb-4">
                   <History size={22} className="text-[#111111] stroke-[2.5]" />
                 </div>
                 <h3 className="font-black text-xl uppercase tracking-tight mb-2">
-                  Riwayat &amp; Telemetri IoT
+                  Riwayat &amp; Evaluasi Query
                 </h3>
                 <p className="text-sm text-[#555555] font-medium leading-relaxed">
-                  Tinjau dan ulangi riwayat query sebelumnya serta pantau
-                  pembacaan sensor IoT laboratorium secara real-time.
+                  Tinjau riwayat query berhasil maupun error, ukur akurasi
+                  latihan, dan muat ulang query ke Playground sekali klik.
                 </p>
               </article>
             </div>
@@ -785,14 +785,6 @@ export default async function HomePage() {
                       className="hover:underline hover:bg-[#FFF3A3] p-0.5 font-bold text-[#111111]"
                     >
                       Learning Materials &rarr;
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/dashboard/iot"
-                      className="hover:underline hover:bg-[#FFF3A3] p-0.5 font-bold text-[#111111]"
-                    >
-                      Monitoring IoT &rarr;
                     </Link>
                   </li>
                   <li>

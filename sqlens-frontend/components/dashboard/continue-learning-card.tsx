@@ -14,10 +14,10 @@ export function ContinueLearningCard({
 }: ContinueLearningCardProps) {
   const statusBadge =
     module.status === "Selesai"
-      ? "ALL MODULES COMPLETED"
+      ? "SEMUA MODUL SELESAI"
       : module.status === "Sedang Berjalan"
-        ? "IN PROGRESS"
-        : "NEXT UP";
+        ? "SEDANG BERJALAN"
+        : "SELANJUTNYA";
   const overallPercent =
     totalModules > 0 ? Math.round((completedCount / totalModules) * 100) : 0;
 
@@ -42,7 +42,7 @@ export function ContinueLearningCard({
             id="continue-heading"
             className="font-mono text-xs font-bold uppercase tracking-wider text-[#555555]"
           >
-            CONTINUE LEARNING
+            LANJUTKAN BELAJAR
           </h2>
           <h3 className="text-2xl font-black uppercase tracking-tight text-[#111111] mt-1">
             {module.title}
@@ -78,13 +78,13 @@ export function ContinueLearningCard({
           href={`/dashboard/learning/${module.slug}`}
           className="neo-btn text-xs py-2.5 px-4 w-full text-center"
         >
-          CONTINUE LESSON &rarr;
+          BUKA MODUL &rarr;
         </Link>
         <Link
           href={`/dashboard/playground?q=${encodeURIComponent(module.sampleQuery)}`}
           className="neo-btn neo-btn-white text-xs py-2 px-4 w-full text-center"
         >
-          PRACTICE QUERY
+          LATIHAN DI PLAYGROUND
         </Link>
       </div>
     </section>

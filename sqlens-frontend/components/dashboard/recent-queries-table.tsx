@@ -12,8 +12,8 @@ export interface RecentQueriesTableProps {
 export function RecentQueriesTable({
   initialActivities = [],
 }: RecentQueriesTableProps) {
-  const [filter, setFilter] = useState<"ALL" | "SUCCESS" | "NEEDS REVIEW">(
-    "ALL",
+  const [filter, setFilter] = useState<"SEMUA" | "BERHASIL" | "PERLU REVIEW">(
+    "SEMUA",
   );
 
   const [isExpanded, setIsExpanded] = useState(false);
@@ -21,9 +21,9 @@ export function RecentQueriesTable({
   const items = initialActivities;
 
   const filteredItems = items.filter((item) => {
-    if (filter === "ALL") return true;
-    if (filter === "SUCCESS") return item.status === "success";
-    if (filter === "NEEDS REVIEW")
+    if (filter === "SEMUA") return true;
+    if (filter === "BERHASIL") return item.status === "success";
+    if (filter === "PERLU REVIEW")
       return item.status === "error" || item.status === "warning";
     return true;
   });
@@ -44,7 +44,7 @@ export function RecentQueriesTable({
             id="queries-section-heading"
             className="text-2xl font-black uppercase tracking-tight text-[#111111]"
           >
-            RECENT QUERIES
+            RIWAYAT QUERY TERBARU
           </h2>
           <p className="text-xs sm:text-sm text-[#555555] font-medium">
             Query terakhir yang kamu jalankan di SQL Playground.
@@ -53,7 +53,7 @@ export function RecentQueriesTable({
 
         {/* Filter Buttons */}
         <div className="flex items-center gap-2">
-          {(["ALL", "SUCCESS", "NEEDS REVIEW"] as const).map((tab) => (
+          {(["SEMUA", "BERHASIL", "PERLU REVIEW"] as const).map((tab) => (
             <button
               key={tab}
               type="button"
@@ -87,7 +87,7 @@ export function RecentQueriesTable({
                 scope="col"
                 className="p-3.5 sm:p-4 border-r-2 border-[#111111]"
               >
-                TOPIC
+                AKTIVITAS
               </th>
               <th
                 scope="col"
@@ -99,10 +99,10 @@ export function RecentQueriesTable({
                 scope="col"
                 className="p-3.5 sm:p-4 border-r-2 border-[#111111]"
               >
-                TIME
+                WAKTU
               </th>
               <th scope="col" className="p-3.5 sm:p-4 text-center">
-                ACTION
+                AKSI
               </th>
             </tr>
           </thead>
@@ -143,11 +143,11 @@ export function RecentQueriesTable({
                   <td className="p-3.5 sm:p-4 border-r-2 border-[#111111]">
                     {item.status === "success" ? (
                       <span className="neo-badge neo-badge-green text-[10px]">
-                        SUCCESS
+                        BERHASIL
                       </span>
                     ) : (
                       <span className="neo-badge neo-badge-red text-[10px]">
-                        NEEDS REVIEW
+                        PERLU REVIEW
                       </span>
                     )}
                   </td>

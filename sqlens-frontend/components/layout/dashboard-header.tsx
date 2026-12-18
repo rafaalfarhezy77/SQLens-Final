@@ -50,15 +50,15 @@ export async function DashboardHeader() {
         >
           <Link
             href="/"
-            className="border-2 border-transparent hover:bg-[#111111] hover:text-[#FFD600] px-2.5 py-1.5 transition-all text-[#111111]"
+            className="border-2 border-transparent hover:bg-[#111111] hover:text-[#FFD600] px-2.5 py-1.5 transition-all text-[#111111] whitespace-nowrap"
           >
-            Home
+            Beranda
           </Link>
           {topNavItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="border-2 border-transparent hover:bg-[#111111] hover:text-[#FFD600] px-2.5 py-1.5 transition-all text-[#111111]"
+              className="border-2 border-transparent hover:bg-[#111111] hover:text-[#FFD600] px-2.5 py-1.5 transition-all text-[#111111] whitespace-nowrap"
             >
               {item.title}
             </Link>
@@ -77,15 +77,16 @@ export async function DashboardHeader() {
               </span>
               <span className="font-mono text-[10px] text-[#666666]">
                 {session?.role === "dosen"
-                  ? "Lecturer Account"
-                  : "Learner Account"}
+                  ? "Akun Dosen"
+                  : "Akun Mahasiswa"}
               </span>
             </div>
           </div>
 
-          <div className="w-28">
-            <LogoutButton className="py-1.5 px-2.5 text-[11px] font-mono hover:bg-[#FF5A5F] hover:text-white" />
-          </div>
+          <LogoutButton
+            label="Keluar"
+            className="w-auto py-1.5 px-3 text-[11px] font-mono hover:bg-[#FF5A5F] hover:text-white shrink-0"
+          />
         </div>
 
         {/* Mobile Hamburger Button */}

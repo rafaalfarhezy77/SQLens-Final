@@ -23,14 +23,14 @@ export function LearningProgress({
             id="progress-section-heading"
             className="text-2xl font-black uppercase tracking-tight text-[#111111]"
           >
-            LEARNING PROGRESS
+            PROGRES BELAJAR
           </h2>
           <p className="text-xs sm:text-sm text-[#555555] font-medium">
-            Progress penyelesaian modul kurikulum dan mini-quiz SQL kamu.
+            Progres penyelesaian modul kurikulum dan mini-quiz SQL kamu.
           </p>
         </div>
         <span className="neo-badge neo-badge-dark text-xs">
-          {overallPercent}% COMPLETE
+          {overallPercent}% SELESAI
         </span>
       </div>
 
@@ -69,10 +69,10 @@ export function LearningProgress({
                 : "neo-badge-white";
           const statusLabel =
             topic.status === "Selesai"
-              ? "COMPLETED"
+              ? "SELESAI"
               : topic.status === "Sedang Berjalan"
-                ? "IN PROGRESS"
-                : "NOT STARTED";
+                ? "SEDANG BERJALAN"
+                : "BELUM DIMULAI";
 
           return (
             <li key={topic.id}>

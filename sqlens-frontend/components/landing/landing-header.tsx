@@ -38,7 +38,7 @@ export function LandingHeader() {
 
         {/* Desktop Navigation Links */}
         <nav
-          className="hidden lg:flex items-center gap-6 font-bold text-sm tracking-wide uppercase"
+          className="hidden md:flex items-center gap-2 lg:gap-5 font-bold text-xs lg:text-sm tracking-wide uppercase whitespace-nowrap"
           aria-label="Main Navigation"
         >
           <a

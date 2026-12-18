@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ShieldAlert } from "lucide-react";
 import { DashboardMetrics } from "@/components/dashboard/dashboard-metrics";
 import { LearningProgress } from "@/components/dashboard/learning-progress";
 import { ContinueLearningCard } from "@/components/dashboard/continue-learning-card";
@@ -15,12 +16,19 @@ import {
 import { getAllModules } from "@/lib/data/learning";
 
 export const metadata: Metadata = {
-  title: "Learning Dashboard",
+  title: "Dashboard Belajar",
   description:
-    "Pantau progress belajar SQL kamu, lihat recent query, dan lanjutkan materi yang belum selesai di SQLens Learning Dashboard.",
+    "Pantau progres belajar SQL kamu, lihat riwayat query terbaru, dan lanjutkan materi yang belum selesai di Dashboard Belajar SQLens.",
 };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ forbidden?: string }>;
+}) {
+  const resolvedParams = searchParams ? await searchParams : undefined;
+  const isForbiddenLecturer = resolvedParams?.forbidden === "lecturer";
+
   let unavailable = false;
   let summary: DashboardSummary;
   try {
@@ -33,6 +41,21 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
+      {isForbiddenLecturer && (
+        <div
+          role="alert"
+          className="border-3 border-[#111111] bg-[#FFE6E6] p-4 shadow-[4px_4px_0_#111111] flex items-start gap-3 text-xs sm:text-sm font-mono text-[#991B1B]"
+        >
+          <ShieldAlert size={18} className="shrink-0 mt-0.5" />
+          <div>
+            <p className="font-black uppercase">Akses Portal Dosen Dibatasi</p>
+            <p className="font-medium mt-0.5 text-[#111111]">
+              Halaman Portal Dosen hanya tersedia untuk akun dengan peran Dosen.
+              Kamu dialihkan kembali ke Dashboard Mahasiswa.
+            </p>
+          </div>
+        </div>
+      )}
       {/* Section 1: Welcome Hero Section */}
       <section
         className="neo-card-yellow p-6 sm:p-8 lg:p-10 relative overflow-hidden"
@@ -54,12 +77,12 @@ export default async function DashboardPage() {
               id="hero-title"
               className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight leading-tight text-[#111111]"
             >
-              WELCOME BACK. <br />
-              READY TO QUERY?
+              SELAMAT DATANG KEMBALI. <br />
+              SIAP MENULIS QUERY?
             </h1>
 
             <p className="text-sm sm:text-base text-[#111111] font-semibold leading-relaxed">
-              Lanjutkan progress belajar SQL kamu, uji coba logika eksekusi
+              Lanjutkan progres belajar SQL kamu, uji coba logika eksekusi
               query, dan pelajari relasi antar tabel dengan simulasi visual
               interaktif.
             </p>
@@ -69,13 +92,13 @@ export default async function DashboardPage() {
                 href={`/dashboard/learning/${summary.nextModule.slug}`}
                 className="neo-btn neo-btn-dark text-xs sm:text-sm py-2.5 px-5"
               >
-                CONTINUE LEARNING &rarr;
+                LANJUT BELAJAR &rarr;
               </Link>
               <Link
                 href="/dashboard/playground"
                 className="neo-btn neo-btn-white text-xs sm:text-sm py-2.5 px-5"
               >
-                OPEN SQL PLAYGROUND
+                BUKA SQL PLAYGROUND
               </Link>
             </div>
           </div>
@@ -85,10 +108,10 @@ export default async function DashboardPage() {
             <div className="flex items-center justify-between border-b-2 border-[#111111] pb-2.5">
               <span className="font-black uppercase tracking-wider text-[#111111] flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#00D084] animate-pulse" />
-                SESSION HIGHLIGHT
+                RINGKASAN SESI
               </span>
               <span className="text-[10px] font-bold bg-[#FFF3A3] px-2 py-0.5 border border-[#111111]">
-                LIVE
+                AKTIF
               </span>
             </div>
             <div className="space-y-2">
@@ -157,7 +180,12 @@ export default async function DashboardPage() {
       {/* Section 5: Topics to Review & Weekly Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-5">
-          <TopicsToReview />
+          <TopicsToReview
+            totalQueries={summary.totalQueries}
+            failedQueries={summary.failedQueries}
+            recentActivities={summary.recentActivities}
+            nextModule={summary.nextModule}
+          />
         </div>
 
         <div className="lg:col-span-7">

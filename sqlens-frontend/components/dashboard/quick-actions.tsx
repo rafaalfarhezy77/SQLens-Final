@@ -8,12 +8,12 @@ export function QuickActions() {
       aria-labelledby="quick-actions-heading"
     >
       <div className="mb-6">
-        <span className="neo-badge mb-2">SHORTCUTS</span>
+        <span className="neo-badge mb-2">AKSES CEPAT</span>
         <h2
           id="quick-actions-heading"
           className="text-2xl font-black uppercase tracking-tight text-[#111111]"
         >
-          QUICK ACTIONS
+          AKSI CEPAT
         </h2>
       </div>
 
@@ -27,7 +27,7 @@ export function QuickActions() {
             <Terminal size={20} strokeWidth={2.5} />
           </div>
           <h3 className="font-black text-lg uppercase tracking-tight text-[#111111]">
-            WRITE A QUERY
+            TULIS QUERY SQL
           </h3>
           <p className="text-xs text-[#444444] font-medium mt-1">
             Buka SQL Playground dan eksperimen dengan data nyata.
@@ -43,7 +43,7 @@ export function QuickActions() {
             <Bot size={20} strokeWidth={2.5} />
           </div>
           <h3 className="font-black text-lg uppercase tracking-tight text-[#111111]">
-            ASK AI TUTOR
+            TANYA AI TUTOR
           </h3>
           <p className="text-xs text-[#444444] font-medium mt-1">
             Dapatkan penjelasan query atau petunjuk saat kamu bingung.
@@ -59,10 +59,10 @@ export function QuickActions() {
             <History size={20} strokeWidth={2.5} />
           </div>
           <h3 className="font-black text-lg uppercase tracking-tight text-[#111111]">
-            VIEW QUERY HISTORY
+            LIHAT RIWAYAT QUERY
           </h3>
           <p className="text-xs text-[#444444] font-medium mt-1">
-            Review dan audit query-query yang sudah pernah kamu jalankan.
+            Tinjau dan ulangi query-query yang sudah pernah kamu jalankan.
           </p>
         </Link>
       </div>
