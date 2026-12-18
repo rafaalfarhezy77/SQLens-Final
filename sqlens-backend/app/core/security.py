@@ -120,17 +120,3 @@ def require_role(allowed_roles: list[str]):
 
     return role_checker
 
-
-def require_iot_api_key(request: Request) -> None:
-    expected_key = get_settings().iot_api_key
-    if expected_key:
-        provided_key = request.headers.get("X-IoT-API-Key")
-        if not provided_key or not hmac.compare_digest(provided_key, expected_key):
-            raise PublicApiError(
-                status_code=401,
-                code="UNAUTHORIZED",
-                message="Kunci perangkat IoT tidak valid.",
-            )
-        return
-    require_trusted_user(request)
-

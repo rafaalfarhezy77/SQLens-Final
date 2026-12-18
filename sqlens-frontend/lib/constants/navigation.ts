@@ -3,7 +3,6 @@ export type NavIconName =
   | "terminal"
   | "book-open"
   | "bot"
-  | "radio"
   | "history"
   | "graduation-cap"
   | "clipboard-list"
@@ -19,7 +18,7 @@ export interface NavItem {
 
 export const STUDENT_NAV_ITEMS: NavItem[] = [
   {
-    title: "Dashboard",
+    title: "Beranda",
     href: "/dashboard",
     iconName: "layout-dashboard",
     showInTopNav: true,
@@ -37,20 +36,15 @@ export const STUDENT_NAV_ITEMS: NavItem[] = [
     showInTopNav: true,
   },
   {
-    title: "Query History",
+    title: "Riwayat Query",
     href: "/dashboard/query-history",
     iconName: "history",
     showInTopNav: true,
   },
   {
-    title: "Learning Materials",
+    title: "Materi Belajar",
     href: "/dashboard/learning",
     iconName: "book-open",
-  },
-  {
-    title: "Monitoring IoT",
-    href: "/dashboard/iot",
-    iconName: "radio",
   },
   {
     title: "Profil",
@@ -79,7 +73,7 @@ export const LECTURER_NAV_ITEMS: NavItem[] = [
     showInTopNav: true,
   },
   {
-    title: "Progress Mahasiswa",
+    title: "Progres Mahasiswa",
     href: "/dashboard/lecturer/progress",
     iconName: "layout-dashboard",
     showInTopNav: true,
@@ -93,11 +87,6 @@ export const LECTURER_NAV_ITEMS: NavItem[] = [
     title: "AI Tutor",
     href: "/dashboard/ai-tutor",
     iconName: "bot",
-  },
-  {
-    title: "Monitoring IoT",
-    href: "/dashboard/iot",
-    iconName: "radio",
   },
   {
     title: "Profil",

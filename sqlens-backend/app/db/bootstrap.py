@@ -6,7 +6,6 @@ from app.core.passwords import hash_password
 from app.db.base import Base
 from app.db.session import SessionLocal, engine
 from app.models import (  # noqa: F401 - registers model metadata
-    IoTReading,
     LearningMaterial,
     ModuleProgress,
     QueryHistory,

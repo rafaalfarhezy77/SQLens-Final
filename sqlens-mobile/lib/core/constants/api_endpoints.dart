@@ -35,5 +35,4 @@ class ApiEndpoints {
   // Educational Data & Materials
   static String get educationalDatasets => '$baseUrl/datasets/educational';
   static String get materials => '$baseUrl/materials';
-  static String get iotReadings => '$baseUrl/iot/readings';
 }
