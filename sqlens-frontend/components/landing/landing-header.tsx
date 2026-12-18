@@ -71,6 +71,12 @@ export function LandingHeader() {
           >
             AI Tutor
           </a>
+          <Link
+            href="/sandbox"
+            className="bg-[#FFF3A3] border-2 border-[#111111] hover:bg-[#FFD600] px-2.5 py-1 transition-colors shadow-[2px_2px_0_#111111]"
+          >
+            Coba Sandbox
+          </Link>
         </nav>
 
         {/* Header Auth Container (Desktop) */}
@@ -142,6 +148,13 @@ export function LandingHeader() {
           >
             AI Tutor
           </button>
+          <Link
+            href="/sandbox"
+            onClick={() => setMobileOpen(false)}
+            className="text-left font-bold uppercase tracking-wider text-sm py-2 border-b border-[#EAEAE4] text-[#111111]"
+          >
+            Coba Sandbox (Tanpa Login)
+          </Link>
 
           <div className="pt-2 border-t-2 border-[#111111]">
             <div className="grid grid-cols-2 gap-2">

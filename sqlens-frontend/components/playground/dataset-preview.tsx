@@ -25,6 +25,7 @@ interface DatasetPreviewProps {
   studyCaseTitle?: string;
   sharedDatasetTables?: DatasetTable[];
   sharedDatasetTitle?: string;
+  allowCustomUpload?: boolean;
 }
 
 export function DatasetPreview({
@@ -35,6 +36,7 @@ export function DatasetPreview({
   studyCaseTitle,
   sharedDatasetTables,
   sharedDatasetTitle,
+  allowCustomUpload = true,
 }: DatasetPreviewProps) {
   const router = useRouter();
   const effectiveEducational = educationalDataset || dataset;
@@ -124,33 +126,39 @@ export function DatasetPreview({
           </div>
 
           {/* Action buttons */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(true)}
-              className="neo-btn bg-[#FFD600] text-xs py-1.5 px-3 flex items-center gap-1.5 cursor-pointer font-bold"
-              aria-label="Unggah Database Kustom"
-            >
-              <Upload size={13} />
-              <span>
-                {customInfo?.has_custom_dataset ? "Ganti DB Saya" : "+ Upload DB"}
-              </span>
-            </button>
-
-            {customInfo?.has_custom_dataset && (
+          {allowCustomUpload ? (
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={handleReset}
-                disabled={isResetting}
-                className="neo-btn bg-white text-xs py-1.5 px-2.5 flex items-center gap-1 cursor-pointer font-bold hover:bg-[#FF5A5F]/15"
-                title="Hapus database kustom dan reset ke bawaan"
-                aria-label="Reset Dataset ke Bawaan"
+                onClick={() => setIsModalOpen(true)}
+                className="neo-btn bg-[#FFD600] text-xs py-1.5 px-3 flex items-center gap-1.5 cursor-pointer font-bold"
+                aria-label="Unggah Database Kustom"
               >
-                <RotateCcw size={13} />
-                <span className="hidden sm:inline">Reset</span>
+                <Upload size={13} />
+                <span>
+                  {customInfo?.has_custom_dataset ? "Ganti DB Saya" : "+ Upload DB"}
+                </span>
               </button>
-            )}
-          </div>
+
+              {customInfo?.has_custom_dataset && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  disabled={isResetting}
+                  className="neo-btn bg-white text-xs py-1.5 px-2.5 flex items-center gap-1 cursor-pointer font-bold hover:bg-[#FF5A5F]/15"
+                  title="Hapus database kustom dan reset ke bawaan"
+                  aria-label="Reset Dataset ke Bawaan"
+                >
+                  <RotateCcw size={13} />
+                  <span className="hidden sm:inline">Reset</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <span className="font-mono text-[10px] font-bold uppercase bg-[#FFF3A3] px-2 py-1 border border-[#111111] shrink-0">
+              Read-Only Sandbox
+            </span>
+          )}
         </div>
 
         {/* Tab Switcher */}
@@ -187,25 +195,27 @@ export function DatasetPreview({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("custom")}
-            className={`flex-1 min-w-[120px] py-2 px-3 text-center transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
-              activeTab === "custom"
-                ? "bg-white text-[#111111] border-b-2 border-[#FFD600]"
-                : "text-[#666666] hover:bg-white/60"
-            }`}
-          >
-            <span>Dataset Saya</span>
-            {customInfo?.has_custom_dataset ? (
-              <span className="text-[10px] bg-[#FFF3A3] text-[#111111] px-1.5 py-0.2 border border-[#111111] flex items-center gap-0.5">
-                <CheckCircle2 size={10} className="text-green-700" />
-                {customInfo.tables.length}
-              </span>
-            ) : (
-              <span className="text-[10px] text-[#888888]">Kosong</span>
-            )}
-          </button>
+          {allowCustomUpload && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("custom")}
+              className={`flex-1 min-w-[120px] py-2 px-3 text-center transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                activeTab === "custom"
+                  ? "bg-white text-[#111111] border-b-2 border-[#FFD600]"
+                  : "text-[#666666] hover:bg-white/60"
+              }`}
+            >
+              <span>Dataset Saya</span>
+              {customInfo?.has_custom_dataset ? (
+                <span className="text-[10px] bg-[#FFF3A3] text-[#111111] px-1.5 py-0.2 border border-[#111111] flex items-center gap-0.5">
+                  <CheckCircle2 size={10} className="text-green-700" />
+                  {customInfo.tables.length}
+                </span>
+              ) : (
+                <span className="text-[10px] text-[#888888]">Kosong</span>
+              )}
+            </button>
+          )}
         </div>
 
         {/* Content Area */}
@@ -313,11 +323,13 @@ export function DatasetPreview({
         </div>
       </div>
 
-      <CustomDatasetModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onUploadSuccess={handleUploadSuccess}
-      />
+      {allowCustomUpload && (
+        <CustomDatasetModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onUploadSuccess={handleUploadSuccess}
+        />
+      )}
     </>
   );
 }

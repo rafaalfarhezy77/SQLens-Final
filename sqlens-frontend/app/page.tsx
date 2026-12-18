@@ -15,6 +15,7 @@ import {
 import { LandingHeader } from "@/components/landing/landing-header";
 import { HeroQueryRunner } from "@/components/landing/hero-query-runner";
 import { InteractiveSimulator } from "@/components/landing/interactive-simulator";
+import { getSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "SQLens – Database Query Tutor | Understand SQL Step-by-Step",
@@ -22,7 +23,10 @@ export const metadata: Metadata = {
     "SQLens adalah platform pembelajaran SQL visual yang membantu mahasiswa memahami hubungan antara SQL query, data processing, dan query result tahap demi tahap.",
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const session = await getSession();
+  const primaryCtaHref = session ? "/dashboard" : "/sandbox";
+  const playgroundHref = session ? "/dashboard/playground" : "/sandbox";
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F7F2] text-[#111111] antialiased bg-grid-pattern selection:bg-[#FFD600] selection:text-[#111111]">
       {/* SECTION 1 — HEADER / NAVIGATION */}
@@ -62,7 +66,7 @@ export default function HomePage() {
               {/* CTAs */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2">
                 <Link
-                  href="/dashboard"
+                  href={primaryCtaHref}
                   className="neo-btn text-base sm:text-lg"
                 >
                   START LEARNING SQL
@@ -81,8 +85,9 @@ export default function HomePage() {
                   size={16}
                   className="text-[#111111] shrink-0 stroke-[3]"
                 />
-                Built for students who want to understand SQL, not just memorize
-                syntax.
+                {session
+                  ? "Built for students who want to understand SQL, not just memorize syntax."
+                  : "Langsung coba di browser tanpa login • 100% gratis untuk mahasiswa"}
               </p>
             </div>
 
@@ -704,7 +709,7 @@ export default function HomePage() {
 
             <div className="pt-4">
               <Link
-                href="/dashboard"
+                href={primaryCtaHref}
                 className="neo-btn neo-btn-dark text-base sm:text-xl py-4 px-8 shadow-[6px_6px_0_#111111]"
               >
                 START LEARNING SQL &rarr;
@@ -760,7 +765,7 @@ export default function HomePage() {
                   </li>
                   <li>
                     <Link
-                      href="/dashboard/playground"
+                      href={playgroundHref}
                       className="hover:underline hover:bg-[#FFF3A3] p-0.5 font-bold text-[#111111]"
                     >
                       SQL Playground &rarr;
