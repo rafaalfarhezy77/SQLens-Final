@@ -10,6 +10,7 @@ class QueryExecutionRequest(BaseModel):
 
     query: str = Field(min_length=5, max_length=500)
     shared_dataset_id: str | None = Field(default=None, alias="sharedDatasetId")
+    study_case_id: str | None = Field(default=None, alias="studyCaseId")
 
 
 class JoinVisualizationDetails(BaseModel):

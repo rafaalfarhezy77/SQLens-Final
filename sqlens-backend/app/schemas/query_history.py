@@ -13,6 +13,7 @@ class QueryHistoryItemResponse(BaseModel):
     executed_at: datetime = Field(serialization_alias="executedAt")
     execution_time_ms: float | None = Field(default=None, ge=0, serialization_alias="executionTimeMs")
     row_count: int | None = Field(default=None, ge=0, serialization_alias="rowCount")
+    error_message: str | None = Field(default=None, serialization_alias="errorMessage")
 
 
 class QueryHistoryListResponse(BaseModel):

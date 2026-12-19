@@ -20,6 +20,7 @@ class QueryHistoryService:
         status: str,
         execution_time_ms: float | None,
         row_count: int | None,
+        error_message: str | None = None,
     ) -> QueryHistory:
         return self.repository.create(
             session,
@@ -28,6 +29,7 @@ class QueryHistoryService:
             status=status,
             execution_time_ms=execution_time_ms,
             row_count=row_count,
+            error_message=error_message,
         )
 
     def delete_for_user(self, session: Session, *, user_id: str, history_id: str) -> bool:

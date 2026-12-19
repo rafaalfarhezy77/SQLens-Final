@@ -424,10 +424,19 @@ class QueryExecutionService:
         query: str,
         user_id: str | None = None,
         shared_dataset_id: str | None = None,
+        study_case_id: str | None = None,
         allowed_tables: set[str] | None = None,
     ) -> tuple[list[str], list[dict[str, str | int | float | bool | None]], float, list[dict[str, object]]]:
         safe_query = validate_read_only_query(query)
-        available_tables = _GUEST_TABLES if allowed_tables is not None else _EDUCATIONAL_TABLES
+        if allowed_tables is not None:
+            available_tables = _GUEST_TABLES
+        elif study_case_id:
+            from app.services.study_cases import STUDY_CASES_CATALOG
+
+            active_case = STUDY_CASES_CATALOG.get(study_case_id.lower().strip())
+            available_tables = active_case["table_names"] if active_case else _EDUCATIONAL_TABLES
+        else:
+            available_tables = _EDUCATIONAL_TABLES
 
         if allowed_tables is not None:
             for ref_tbl in _extract_referenced_tables(safe_query):

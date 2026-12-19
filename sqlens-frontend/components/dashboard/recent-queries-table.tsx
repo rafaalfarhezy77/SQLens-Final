@@ -72,36 +72,36 @@ export function RecentQueriesTable({
       {/* Desktop Queries Table */}
       <div className="border-3 border-[#111111] shadow-[4px_4px_0_#111111] overflow-x-auto bg-white">
         <table
-          className="w-full text-left border-collapse font-mono text-xs"
+          className="w-full table-fixed text-left border-collapse font-mono text-xs"
           aria-label="Tabel Riwayat Query"
         >
           <thead className="bg-[#FFF3A3] border-b-2 border-[#111111] font-bold uppercase select-none">
             <tr>
               <th
                 scope="col"
-                className="p-3.5 sm:p-4 border-r-2 border-[#111111]"
+                className="p-2.5 sm:p-3 border-r-2 border-[#111111] w-[38%]"
               >
                 QUERY
               </th>
               <th
                 scope="col"
-                className="p-3.5 sm:p-4 border-r-2 border-[#111111]"
+                className="hidden xl:table-cell p-2.5 sm:p-3 border-r-2 border-[#111111] w-[18%]"
               >
                 AKTIVITAS
               </th>
               <th
                 scope="col"
-                className="p-3.5 sm:p-4 border-r-2 border-[#111111]"
+                className="p-2.5 sm:p-3 border-r-2 border-[#111111] w-[17%]"
               >
                 STATUS
               </th>
               <th
                 scope="col"
-                className="p-3.5 sm:p-4 border-r-2 border-[#111111]"
+                className="p-2.5 sm:p-3 border-r-2 border-[#111111] w-[14%]"
               >
                 WAKTU
               </th>
-              <th scope="col" className="p-3.5 sm:p-4 text-center">
+              <th scope="col" className="p-2.5 sm:p-3 text-center w-[13%]">
                 AKSI
               </th>
             </tr>
@@ -134,34 +134,37 @@ export function RecentQueriesTable({
                   key={item.id}
                   className="hover:bg-[#FFF3A3]/20 transition-colors"
                 >
-                  <td className="p-3.5 sm:p-4 border-r-2 border-[#111111] font-bold text-[#111111] max-w-xs md:max-w-sm lg:max-w-md xl:max-w-xl truncate">
+                  <td
+                    title={item.query}
+                    className="p-2.5 sm:p-3 border-r-2 border-[#111111] font-bold text-[#111111] truncate"
+                  >
                     {item.query}
                   </td>
-                  <td className="p-3.5 sm:p-4 border-r-2 border-[#111111] text-[#555555]">
+                  <td className="hidden xl:table-cell p-2.5 sm:p-3 border-r-2 border-[#111111] text-[#555555] truncate">
                     {item.action}
                   </td>
-                  <td className="p-3.5 sm:p-4 border-r-2 border-[#111111]">
+                  <td className="p-2.5 sm:p-3 border-r-2 border-[#111111]">
                     {item.status === "success" ? (
-                      <span className="neo-badge neo-badge-green text-[10px]">
+                      <span className="neo-badge neo-badge-green text-[10px] whitespace-nowrap">
                         BERHASIL
                       </span>
                     ) : (
-                      <span className="neo-badge neo-badge-red text-[10px]">
+                      <span className="neo-badge neo-badge-red text-[10px] whitespace-nowrap">
                         PERLU REVIEW
                       </span>
                     )}
                   </td>
-                  <td className="p-3.5 sm:p-4 border-r-2 border-[#111111] text-[#777777]">
+                  <td className="p-2.5 sm:p-3 border-r-2 border-[#111111] text-[#777777] whitespace-nowrap truncate">
                     {item.timestamp}
                   </td>
-                  <td className="p-3.5 sm:p-4 text-center">
+                  <td className="p-2.5 sm:p-3 text-center">
                     <Link
                       href={`/dashboard/playground?q=${encodeURIComponent(
                         item.query,
                       )}`}
-                      className="inline-flex items-center gap-1 neo-btn-tab text-[11px] py-1.5 px-3 hover:bg-[#FFD600]"
+                      className="inline-flex items-center gap-1 neo-btn-tab text-[10px] py-1 px-2 hover:bg-[#FFD600] whitespace-nowrap"
                     >
-                      <RotateCcw size={12} />
+                      <RotateCcw size={11} />
                       <span>ULANGI</span>
                     </Link>
                   </td>

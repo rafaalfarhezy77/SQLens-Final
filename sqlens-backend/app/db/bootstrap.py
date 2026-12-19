@@ -262,6 +262,9 @@ def bootstrap() -> None:
         CREATE OR REPLACE VIEW denda AS 
         SELECT id, borrowing_id AS peminjaman_id, amount AS jumlah_denda, status, reason AS alasan FROM fines
         """,
+        """
+        ALTER TABLE public.query_history ADD COLUMN IF NOT EXISTS error_message TEXT
+        """,
     ]
 
     with engine.begin() as connection:

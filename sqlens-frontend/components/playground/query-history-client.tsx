@@ -5,6 +5,7 @@ import {
   History,
   Loader2,
   RotateCcw,
+  Search,
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
@@ -52,6 +53,10 @@ export function QueryHistoryClient({
 }: QueryHistoryClientProps = {}) {
   const router = useRouter();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "success" | "error"
+  >("all");
+  const [searchTerm, setSearchTerm] = useState("");
   const historyQuery = useQueryHistoryQuery();
   const deleteMutation = useDeleteQueryHistoryMutation();
   const clearMutation = useClearQueryHistoryMutation();
@@ -130,14 +135,77 @@ export function QueryHistoryClient({
             ? (() => {
                 const allItems = historyQuery.data.items;
                 const hasLimit = typeof limit === "number" && limit > 0;
+                const normalizedSearch = searchTerm.trim().toLowerCase();
+                const filteredItems = allItems.filter((item) => {
+                  if (statusFilter !== "all" && item.status !== statusFilter) {
+                    return false;
+                  }
+                  if (
+                    normalizedSearch &&
+                    !item.query.toLowerCase().includes(normalizedSearch) &&
+                    !(item.errorMessage || "")
+                      .toLowerCase()
+                      .includes(normalizedSearch)
+                  ) {
+                    return false;
+                  }
+                  return true;
+                });
                 const shouldLimit =
-                  hasLimit && !isExpanded && allItems.length > limit;
+                  hasLimit && !isExpanded && filteredItems.length > limit;
                 const displayedItems = shouldLimit
-                  ? allItems.slice(0, limit)
-                  : allItems;
+                  ? filteredItems.slice(0, limit)
+                  : filteredItems;
 
                 return (
                   <div className="space-y-4">
+                    {!hasLimit && (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b-2 border-[#111111]/15">
+                        <div className="relative flex-1 max-w-md">
+                          <Search
+                            aria-hidden="true"
+                            size={14}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#666666]"
+                          />
+                          <input
+                            type="search"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            placeholder="Cari query SQL atau pesan error..."
+                            aria-label="Cari riwayat query"
+                            className="w-full pl-9 pr-3 py-1.5 text-xs font-mono border-2 border-[#111111] bg-white focus:outline-none focus:shadow-[2px_2px_0_#FFD600]"
+                          />
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {(
+                            [
+                              { id: "all", label: "SEMUA" },
+                              { id: "success", label: "BERHASIL" },
+                              { id: "error", label: "GAGAL" },
+                            ] as const
+                          ).map((tab) => (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              aria-pressed={statusFilter === tab.id}
+                              onClick={() => setStatusFilter(tab.id)}
+                              className={cn(
+                                "neo-btn-tab text-[11px] py-1 px-2.5 cursor-pointer",
+                                statusFilter === tab.id && "is-active",
+                              )}
+                            >
+                              {tab.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {displayedItems.length === 0 ? (
+                      <div className="py-6 text-center text-xs font-mono text-black/60 border-2 border-dashed border-[#111111]/30 bg-[#F7F7F2]">
+                        Tidak ada riwayat query yang cocok dengan filter atau pencarian saat ini.
+                      </div>
+                    ) : (
                     <ul className="space-y-3" aria-label="Daftar riwayat query">
                       {displayedItems.map((item) => {
                         const isDeleting =
@@ -178,6 +246,13 @@ export function QueryHistoryClient({
                                     <span>· {item.executionTimeMs} ms</span>
                                   ) : null}
                                 </div>
+                                {item.status === "error" &&
+                                  item.errorMessage && (
+                                    <p className="text-[11px] font-mono text-[#991B1B] bg-[#FFE6E6] border border-[#FF5A5F] px-2.5 py-1.5 leading-snug">
+                                      <strong>Error:</strong>{" "}
+                                      {item.errorMessage}
+                                    </p>
+                                  )}
                               </div>
                               <div className="flex items-center gap-2 shrink-0 pt-0.5">
                                 <button
@@ -210,13 +285,14 @@ export function QueryHistoryClient({
                         );
                       })}
                     </ul>
+                    )}
 
-                    {hasLimit && allItems.length > limit ? (
+                    {hasLimit && filteredItems.length > limit ? (
                       <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t-2 border-[#111111]">
                         <span className="font-mono text-xs text-[#666666]">
                           {shouldLimit
-                            ? `Menampilkan ${limit} dari ${allItems.length} query terbaru`
-                            : `Menampilkan semua (${allItems.length}) riwayat query`}
+                            ? `Menampilkan ${limit} dari ${filteredItems.length} query terbaru`
+                            : `Menampilkan semua (${filteredItems.length}) riwayat query`}
                         </span>
                         <div className="flex items-center gap-2">
                           {showViewAllLink ? (
@@ -233,7 +309,7 @@ export function QueryHistoryClient({
                             className="inline-flex items-center gap-1.5 border-2 border-[#111111] bg-white px-3 py-1.5 text-xs font-bold uppercase shadow-[2px_2px_0px_0px_#111111] hover:bg-[#F7F7F2] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
                           >
                             {shouldLimit
-                              ? `Lihat Semua Query (${allItems.length})`
+                              ? `Lihat Semua Query (${filteredItems.length})`
                               : "Tampilkan Lebih Sedikit (5)"}
                           </button>
                         </div>

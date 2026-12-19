@@ -22,6 +22,7 @@ class QueryHistoryRepository:
         status: str,
         execution_time_ms: float | None,
         row_count: int | None,
+        error_message: str | None = None,
     ) -> QueryHistory:
         history = QueryHistory(
             user_id=user_id,
@@ -29,6 +30,7 @@ class QueryHistoryRepository:
             status=status,
             execution_time_ms=execution_time_ms,
             row_count=row_count,
+            error_message=error_message,
         )
         session.add(history)
         session.commit()

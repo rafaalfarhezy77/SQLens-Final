@@ -38,6 +38,7 @@ export const queryInputSchema = z.object({
         "Operasi destruktif (CREATE, DROP, DELETE, TRUNCATE, ALTER, UPDATE, INSERT) tidak diizinkan dalam sandbox edukasi SQLens.",
     }),
   sharedDatasetId: z.string().optional(),
+  studyCaseId: z.string().optional(),
 });
 
 export type QueryInput = z.infer<typeof queryInputSchema>;

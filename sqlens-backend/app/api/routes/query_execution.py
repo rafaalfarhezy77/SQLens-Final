@@ -36,6 +36,7 @@ def execute_query(
             query=payload.query,
             user_id=current_user.user_id,
             shared_dataset_id=payload.shared_dataset_id,
+            study_case_id=payload.study_case_id,
         )
     except PublicApiError as error:
         history_service.record_attempt(
@@ -45,6 +46,7 @@ def execute_query(
             status="error",
             execution_time_ms=None,
             row_count=None,
+            error_message=error.message,
         )
         response = QueryExecutionErrorResponse(
             status="error",

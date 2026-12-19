@@ -14,6 +14,7 @@ export const queryHistoryItemSchema = z
     executedAt: z.string().datetime({ offset: true }),
     executionTimeMs: z.number().finite().nonnegative().nullable().optional(),
     rowCount: z.number().int().nonnegative().nullable().optional(),
+    errorMessage: z.string().nullable().optional(),
   })
   .strict();
 
