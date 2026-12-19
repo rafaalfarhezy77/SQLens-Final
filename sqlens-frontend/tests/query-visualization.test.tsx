@@ -146,34 +146,37 @@ describe("QueryVisualization", () => {
 
   it("renders dynamic StepNavigator pills for simple 2-step queries without JOIN", () => {
     const simpleSteps: QueryStep[] = [
-      { ...baseStep, stepNumber: 1, clause: "FROM", nodeType: "TABLE" },
-      { ...baseStep, stepNumber: 2, clause: "SELECT", nodeType: "SELECT" },
+      { ...baseStep, stepNumber: 1, clause: "SELECT", nodeType: "SELECT" },
+      { ...baseStep, stepNumber: 2, clause: "FROM", nodeType: "TABLE" },
     ];
     render(<QueryVisualization steps={simpleSteps} />);
 
-    expect(screen.getByRole("button", { name: "01 FROM" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "02 SELECT" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "01 SELECT" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "02 FROM" })).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "02 JOIN" }),
     ).not.toBeInTheDocument();
   });
 
-  it("renders accurate StepNavigator labels for 8-step multi-clause queries", () => {
+  it("renders accurate StepNavigator labels for 8-step multi-clause queries in writing order", () => {
     const multiClauseSteps: QueryStep[] = [
-      { ...baseStep, stepNumber: 1, clause: "FROM", nodeType: "TABLE" },
-      { ...baseStep, stepNumber: 2, clause: "JOIN", nodeType: "JOIN" },
-      { ...baseStep, stepNumber: 3, clause: "WHERE", nodeType: "WHERE" },
-      { ...baseStep, stepNumber: 4, clause: "GROUP BY", nodeType: "GROUP_BY" },
-      { ...baseStep, stepNumber: 5, clause: "HAVING", nodeType: "HAVING" },
-      { ...baseStep, stepNumber: 6, clause: "SELECT", nodeType: "SELECT" },
+      { ...baseStep, stepNumber: 1, clause: "SELECT", nodeType: "SELECT" },
+      { ...baseStep, stepNumber: 2, clause: "FROM", nodeType: "TABLE" },
+      { ...baseStep, stepNumber: 3, clause: "JOIN", nodeType: "JOIN" },
+      { ...baseStep, stepNumber: 4, clause: "WHERE", nodeType: "WHERE" },
+      { ...baseStep, stepNumber: 5, clause: "GROUP BY", nodeType: "GROUP_BY" },
+      { ...baseStep, stepNumber: 6, clause: "HAVING", nodeType: "HAVING" },
       { ...baseStep, stepNumber: 7, clause: "ORDER BY", nodeType: "ORDER_BY" },
       { ...baseStep, stepNumber: 8, clause: "LIMIT", nodeType: "LIMIT" },
     ];
     render(<QueryVisualization steps={multiClauseSteps} />);
 
-    expect(screen.getByRole("button", { name: "04 GROUP BY" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "05 HAVING" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "06 SELECT" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "01 SELECT" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "02 FROM" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "03 JOIN" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "04 WHERE" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "05 GROUP BY" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "06 HAVING" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "07 ORDER BY" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "08 LIMIT" })).toBeInTheDocument();
     expect(

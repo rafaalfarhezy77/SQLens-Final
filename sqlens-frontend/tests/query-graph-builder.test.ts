@@ -24,39 +24,40 @@ function makeStep(
 }
 
 describe("buildQueryFlowGraph", () => {
-  it("builds a linear graph for single-table queries with terminal RESULT node", () => {
+  it("builds a linear graph for single-table queries in writing order with terminal RESULT node", () => {
     const graph = buildQueryFlowGraph([
-      makeStep(1, "FROM", "Baca tabel sumber", {
+      makeStep(1, "SELECT", "Pilih kolom target", {
+        nodeId: "node-select",
+        operationExpression: "name, major",
+      }),
+      makeStep(2, "FROM", "Baca tabel sumber", {
         nodeId: "node-table-students",
         operationExpression: "FROM students",
       }),
-      makeStep(2, "WHERE", "Saring baris", {
+      makeStep(3, "WHERE", "Saring baris", {
         nodeId: "node-where",
         operationExpression: "major = 'Informatika'",
-      }),
-      makeStep(3, "SELECT", "Pilih kolom hasil", {
-        nodeId: "node-select",
-        operationExpression: "name, major",
       }),
     ]);
 
     expect(graph.nodes.map((n) => n.id)).toEqual([
+      "node-select",
       "node-table-students",
       "node-where",
-      "node-select",
       "node-terminal-result",
     ]);
-    expect(graph.nodes[1]?.operation).toBe("major = 'Informatika'");
+    expect(graph.nodes[2]?.operation).toBe("major = 'Informatika'");
     expect(graph.edges).toHaveLength(3);
   });
 
-  it("branches left and right source tables for single-JOIN queries", () => {
+  it("branches left and right source tables for single-JOIN queries starting with SELECT", () => {
     const graph = buildQueryFlowGraph([
-      makeStep(1, "FROM", "Baca tabel sumber", {
+      makeStep(1, "SELECT", "Pilih kolom target", { nodeId: "node-select" }),
+      makeStep(2, "FROM", "Baca tabel sumber", {
         nodeId: "node-table-students",
         rowsAfterCount: 8,
       }),
-      makeStep(2, "JOIN", "Hubungkan baris yang cocok", {
+      makeStep(3, "JOIN", "Hubungkan baris yang cocok", {
         nodeId: "node-join-1",
         operationExpression: "INNER JOIN scores ON s.id = sc.student_id",
         joinDetails: {
@@ -67,12 +68,14 @@ describe("buildQueryFlowGraph", () => {
           joinType: "INNER JOIN",
         },
       }),
-      makeStep(3, "SELECT", "Pilih kolom hasil", { nodeId: "node-select" }),
     ]);
 
     const nodeIds = graph.nodes.map((n) => n.id);
+    expect(nodeIds).toContain("node-select");
     expect(nodeIds).toContain("node-table-students");
     expect(nodeIds).toContain("node-table-scores");
+    const leftTableNode = graph.nodes.find((n) => n.id === "node-table-students");
+    expect(leftTableNode?.parentIds).toEqual(["node-select"]);
     const joinNode = graph.nodes.find((n) => n.id === "node-join-1");
     expect(joinNode?.parentIds).toEqual(["node-table-students", "node-table-scores"]);
     expect(joinNode?.operation).toBe("INNER JOIN scores ON s.id = sc.student_id");
@@ -80,11 +83,12 @@ describe("buildQueryFlowGraph", () => {
 
   it("creates distinct right-table source nodes for multi-JOIN queries", () => {
     const graph = buildQueryFlowGraph([
-      makeStep(1, "FROM", "Baca tabel sumber", {
+      makeStep(1, "SELECT", "Pilih kolom target", { nodeId: "node-select" }),
+      makeStep(2, "FROM", "Baca tabel sumber", {
         nodeId: "node-table-customers",
         rowsAfterCount: 10,
       }),
-      makeStep(2, "JOIN", "Join orders", {
+      makeStep(3, "JOIN", "Join orders", {
         nodeId: "node-join-1",
         joinDetails: {
           leftTable: "customers",
@@ -94,7 +98,7 @@ describe("buildQueryFlowGraph", () => {
           joinType: "JOIN",
         },
       }),
-      makeStep(3, "JOIN", "Join order_items", {
+      makeStep(4, "JOIN", "Join order_items", {
         nodeId: "node-join-2",
         joinDetails: {
           leftTable: "orders",
@@ -104,10 +108,10 @@ describe("buildQueryFlowGraph", () => {
           joinType: "JOIN",
         },
       }),
-      makeStep(4, "SELECT", "Pilih kolom hasil", { nodeId: "node-select" }),
     ]);
 
     const nodeIds = graph.nodes.map((n) => n.id);
+    expect(nodeIds).toContain("node-select");
     expect(nodeIds).toContain("node-table-customers");
     expect(nodeIds).toContain("node-table-orders");
     expect(nodeIds).toContain("node-table-order_items");

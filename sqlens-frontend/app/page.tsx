@@ -237,12 +237,36 @@ export default async function HomePage() {
 
             {/* 4 Step Cards Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative">
-              {/* Step 01: FROM */}
+              {/* Step 01: SELECT */}
               <article className="neo-card p-6 flex flex-col justify-between group hover:border-[#111111] hover:-translate-y-1 transition-transform">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <span className="font-mono text-3xl sm:text-4xl font-black text-[#111111] bg-[#FFD600] border-2 border-[#111111] px-2.5 py-1 shadow-[2px_2px_0_#111111]">
                       01
+                    </span>
+                    <span className="font-mono font-bold text-xs uppercase px-2 py-1 bg-[#F7F7F2] border border-[#111111]">
+                      Projection
+                    </span>
+                  </div>
+                  <h3 className="font-black text-2xl uppercase tracking-tight mb-3">
+                    SELECT
+                  </h3>
+                  <p className="text-sm text-[#444444] font-medium leading-relaxed">
+                    Menentukan kolom mana yang ingin ditampilkan pada Query
+                    Result.
+                  </p>
+                </div>
+                <div className="mt-6 pt-4 border-t-2 border-[#111111] font-mono text-xs text-[#555555]">
+                  <code>columns = [col1, col2]</code>
+                </div>
+              </article>
+
+              {/* Step 02: FROM */}
+              <article className="neo-card p-6 flex flex-col justify-between group hover:border-[#111111] hover:-translate-y-1 transition-transform">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="font-mono text-3xl sm:text-4xl font-black text-[#111111] bg-[#FFD600] border-2 border-[#111111] px-2.5 py-1 shadow-[2px_2px_0_#111111]">
+                      02
                     </span>
                     <span className="font-mono font-bold text-xs uppercase px-2 py-1 bg-[#F7F7F2] border border-[#111111]">
                       Source
@@ -260,12 +284,12 @@ export default async function HomePage() {
                 </div>
               </article>
 
-              {/* Step 02: JOIN */}
+              {/* Step 03: JOIN */}
               <article className="neo-card p-6 flex flex-col justify-between group hover:border-[#111111] hover:-translate-y-1 transition-transform">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <span className="font-mono text-3xl sm:text-4xl font-black text-[#111111] bg-[#FFD600] border-2 border-[#111111] px-2.5 py-1 shadow-[2px_2px_0_#111111]">
-                      02
+                      03
                     </span>
                     <span className="font-mono font-bold text-xs uppercase px-2 py-1 bg-[#F7F7F2] border border-[#111111]">
                       Relation
@@ -284,12 +308,12 @@ export default async function HomePage() {
                 </div>
               </article>
 
-              {/* Step 03: WHERE */}
+              {/* Step 04: WHERE */}
               <article className="neo-card p-6 flex flex-col justify-between group hover:border-[#111111] hover:-translate-y-1 transition-transform">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <span className="font-mono text-3xl sm:text-4xl font-black text-[#111111] bg-[#FFD600] border-2 border-[#111111] px-2.5 py-1 shadow-[2px_2px_0_#111111]">
-                      03
+                      04
                     </span>
                     <span className="font-mono font-bold text-xs uppercase px-2 py-1 bg-[#F7F7F2] border border-[#111111]">
                       Filter
@@ -305,29 +329,6 @@ export default async function HomePage() {
                 </div>
                 <div className="mt-6 pt-4 border-t-2 border-[#111111] font-mono text-xs text-[#555555]">
                   <code>condition == True</code>
-                </div>
-              </article>
-
-              {/* Step 04: SELECT */}
-              <article className="neo-card p-6 flex flex-col justify-between group hover:border-[#111111] hover:-translate-y-1 transition-transform">
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="font-mono text-3xl sm:text-4xl font-black text-[#111111] bg-[#FFD600] border-2 border-[#111111] px-2.5 py-1 shadow-[2px_2px_0_#111111]">
-                      04
-                    </span>
-                    <span className="font-mono font-bold text-xs uppercase px-2 py-1 bg-[#F7F7F2] border border-[#111111]">
-                      Projection
-                    </span>
-                  </div>
-                  <h3 className="font-black text-2xl uppercase tracking-tight mb-3">
-                    SELECT
-                  </h3>
-                  <p className="text-sm text-[#444444] font-medium leading-relaxed">
-                    Melihat column mana yang akhirnya tampil pada Query Result.
-                  </p>
-                </div>
-                <div className="mt-6 pt-4 border-t-2 border-[#111111] font-mono text-xs text-[#555555]">
-                  <code>columns = [col1, col2]</code>
                 </div>
               </article>
             </div>

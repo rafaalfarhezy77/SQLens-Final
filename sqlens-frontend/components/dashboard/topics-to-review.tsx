@@ -131,7 +131,7 @@ export function TopicsToReview({
       },
       {
         title: "LATIHAN MULTI-KLAUSA",
-        desc: "Uji pemahaman urutan eksekusi FROM → JOIN → WHERE → GROUP BY → SELECT → ORDER BY.",
+        desc: "Uji pemahaman alur klausa SELECT → FROM → JOIN → WHERE → GROUP BY → ORDER BY.",
         href: "/dashboard/playground",
         ctaLabel: "Latihan di Playground",
       },

@@ -55,112 +55,93 @@ export function buildQueryFlowGraph(steps: QueryStep[]): QueryFlowGraph {
 
   let currentParentIds: string[] = [];
   let currentLayer = 0;
+  const createdTableNodes = new Set<string>();
+  const fromStep = steps.find(
+    (s) => inferNodeType(s.clause, s.badge) === "TABLE",
+  );
+  const fromStepNumber = fromStep?.stepNumber ?? 1;
 
-  if (
-    joinSteps.length > 0 &&
-    firstStep.clause.toUpperCase().includes("FROM")
-  ) {
-    const firstJoin = joinSteps[0]?.joinDetails;
-    const leftTable = firstJoin?.leftTable || "source";
-    const leftNodeId = `node-table-${leftTable.toLowerCase()}`;
-    const createdTableNodes = new Set<string>([leftNodeId]);
+  steps.forEach((step) => {
+    const type = step.joinDetails
+      ? "JOIN"
+      : inferNodeType(step.clause, step.badge);
 
-    // Primary left table source node
-    rawNodes.push({
-      id: leftNodeId,
-      stepNumber: 1,
-      type: "TABLE",
-      label: `TABLE: ${leftTable}`,
-      subtitle: "Relasi Sumber Primer",
-      operation: `FROM ${leftTable}`,
-      inputRowCount: 0,
-      outputRowCount:
-        firstStep.rowsAfterCount > 0
-          ? Math.ceil(firstStep.rowsAfterCount / 2)
-          : 4,
-      evaluations: firstStep.rowEvaluations,
-      parentIds: [],
-      layer: 0,
-    });
+    if (joinSteps.length > 0 && type === "TABLE") {
+      const firstJoin = joinSteps[0]?.joinDetails;
+      const leftTable = firstJoin?.leftTable || "source";
+      const leftNodeId = `node-table-${leftTable.toLowerCase()}`;
+      if (!createdTableNodes.has(leftNodeId)) {
+        createdTableNodes.add(leftNodeId);
 
-    currentParentIds = [leftNodeId];
-    currentLayer = 1;
+        rawNodes.push({
+          id: leftNodeId,
+          stepNumber: step.stepNumber,
+          type: "TABLE",
+          label: `TABLE: ${leftTable}`,
+          subtitle: "Relasi Sumber Primer",
+          operation: `FROM ${leftTable}`,
+          inputRowCount: 0,
+          outputRowCount:
+            step.rowsAfterCount > 0 ? Math.ceil(step.rowsAfterCount / 2) : 4,
+          evaluations: step.rowEvaluations,
+          parentIds: [...currentParentIds],
+          layer: currentLayer,
+        });
 
-    steps.slice(1).forEach((step) => {
-      const type = inferNodeType(step.clause, step.badge);
-      const nodeId = step.nodeId || `node-step-${step.stepNumber}`;
-      const stepParentIds = [...currentParentIds];
-
-      if (step.joinDetails) {
-        const rightTable = step.joinDetails.rightTable;
-        const rightNodeId = `node-table-${rightTable.toLowerCase()}`;
-        if (!createdTableNodes.has(rightNodeId)) {
-          createdTableNodes.add(rightNodeId);
-          rawNodes.push({
-            id: rightNodeId,
-            stepNumber: 1,
-            type: "TABLE",
-            label: `TABLE: ${rightTable}`,
-            subtitle: "Relasi Sumber Sekunder",
-            operation: `JOIN ${rightTable}`,
-            inputRowCount: 0,
-            outputRowCount:
-              firstStep.rowsAfterCount > 0
-                ? Math.floor(firstStep.rowsAfterCount / 2)
-                : 4,
-            evaluations: firstStep.rowEvaluations,
-            parentIds: [],
-            layer: Math.max(0, currentLayer - 1),
-          });
-        }
-        if (!stepParentIds.includes(rightNodeId)) {
-          stepParentIds.push(rightNodeId);
-        }
+        currentParentIds = [leftNodeId];
+        currentLayer++;
       }
+      return;
+    }
 
-      rawNodes.push({
-        id: nodeId,
-        stepNumber: step.stepNumber,
-        type,
-        label: `${type}: ${step.title}`,
-        subtitle: step.clause,
-        operation: step.operationExpression || step.clause,
-        inputRowCount: step.rowsBeforeCount,
-        outputRowCount: step.rowsAfterCount,
-        evaluations: step.rowEvaluations,
-        joinDetails: step.joinDetails,
-        parentIds: stepParentIds,
-        layer: currentLayer,
-      });
+    const nodeId = step.nodeId || `node-step-${step.stepNumber}`;
+    const stepParentIds = [...currentParentIds];
 
-      currentParentIds = [nodeId];
-      currentLayer++;
+    if (step.joinDetails) {
+      const rightTable = step.joinDetails.rightTable;
+      const rightNodeId = `node-table-${rightTable.toLowerCase()}`;
+      if (!createdTableNodes.has(rightNodeId)) {
+        createdTableNodes.add(rightNodeId);
+        rawNodes.push({
+          id: rightNodeId,
+          stepNumber: fromStepNumber,
+          type: "TABLE",
+          label: `TABLE: ${rightTable}`,
+          subtitle: "Relasi Sumber Sekunder",
+          operation: `JOIN ${rightTable}`,
+          inputRowCount: 0,
+          outputRowCount:
+            fromStep && fromStep.rowsAfterCount > 0
+              ? Math.floor(fromStep.rowsAfterCount / 2)
+              : 4,
+          evaluations: fromStep ? fromStep.rowEvaluations : step.rowEvaluations,
+          parentIds: [],
+          layer: Math.max(0, currentLayer - 1),
+        });
+      }
+      if (!stepParentIds.includes(rightNodeId)) {
+        stepParentIds.push(rightNodeId);
+      }
+    }
+
+    rawNodes.push({
+      id: nodeId,
+      stepNumber: step.stepNumber,
+      type,
+      label: `${type}: ${step.title}`,
+      subtitle: step.clause,
+      operation: step.operationExpression || step.clause,
+      inputRowCount: step.rowsBeforeCount,
+      outputRowCount: step.rowsAfterCount,
+      evaluations: step.rowEvaluations,
+      joinDetails: step.joinDetails,
+      parentIds: stepParentIds,
+      layer: currentLayer,
     });
-  } else {
-    // Linear or single-table flow
-    steps.forEach((step) => {
-      const type = inferNodeType(step.clause, step.badge);
-      const nodeId = step.nodeId || `node-step-${step.stepNumber}`;
 
-      rawNodes.push({
-        id: nodeId,
-        stepNumber: step.stepNumber,
-        type,
-        label: `${type}: ${step.title}`,
-        subtitle: step.clause,
-        operation: step.operationExpression || step.clause,
-        inputRowCount: step.rowsBeforeCount,
-        outputRowCount: step.rowsAfterCount,
-        evaluations: step.rowEvaluations,
-        joinDetails: step.joinDetails,
-        parentIds: currentParentIds,
-        layer: currentLayer,
-      });
-
-      currentParentIds = [nodeId];
-      currentLayer++;
-    });
-  }
+    currentParentIds = [nodeId];
+    currentLayer++;
+  });
 
   // Always append terminal RESULT node
   const lastStep = steps.at(-1);

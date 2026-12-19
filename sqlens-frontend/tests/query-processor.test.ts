@@ -6,29 +6,33 @@ import {
 } from "@/lib/playground/query-processor";
 
 describe("processQuerySimulation", () => {
-  it("builds a four-stage JOIN explanation with metadata and filtered rows", () => {
+  it("builds a four-stage JOIN explanation in writing order with metadata and filtered rows", () => {
     const result = processQuerySimulation(DEFAULT_SQL_QUERY);
 
     expect(result.success).toBe(true);
     expect(result.data?.steps).toHaveLength(4);
-    expect(result.data?.steps[1]?.joinDetails).toMatchObject({
+    expect(result.data?.steps[0]?.clause).toMatch(/^SELECT/i);
+    expect(result.data?.steps[1]?.clause).toMatch(/^FROM/i);
+    expect(result.data?.steps[2]?.joinDetails).toMatchObject({
       leftTable: "students",
       rightTable: "scores",
       joinType: "INNER JOIN",
     });
-    expect(result.data?.steps[2]?.rowsAfterCount).toBe(2);
+    expect(result.data?.steps[3]?.rowsAfterCount).toBe(2);
     expect(result.data?.finalRows).toEqual([
       { name: "Andi Pratama", score: 90 },
       { name: "Budi Santoso", score: 85 },
     ]);
   });
 
-  it("builds the single-table projection scenario", () => {
+  it("builds the single-table projection scenario starting with SELECT", () => {
     const result = processQuerySimulation(" SELECT * FROM students; ");
 
     expect(result.success).toBe(true);
     expect(result.data?.query).toBe("SELECT * FROM students;");
     expect(result.data?.steps).toHaveLength(2);
+    expect(result.data?.steps[0]?.clause).toMatch(/^SELECT/i);
+    expect(result.data?.steps[1]?.clause).toMatch(/^FROM/i);
     expect(result.data?.steps.every((step) => step.joinDetails === undefined)).toBe(
       true,
     );

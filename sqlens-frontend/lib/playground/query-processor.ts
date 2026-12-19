@@ -33,9 +33,37 @@ export function processQuerySimulation(rawQuery: string): {
     const steps: QueryStep[] = [
       {
         stepNumber: 1,
+        clause: "SELECT s.name, sc.score",
+        title: "Proyeksi Kolom Target (Column Projection)",
+        badge: "01 / SELECT",
+        description:
+          "Menentukan atribut yang diminta oleh pengguna (`name` dan `score`).",
+        explanation:
+          "Kolom target ditentukan sebagai struktur output yang akan ditampilkan di hasil akhir.",
+        rowsBeforeCount: 0,
+        rowsAfterCount: 2,
+        rowEvaluations: [
+          {
+            id: "p-1",
+            data: { name: "Andi Pratama", score: 90 },
+            status: "keep",
+            statusText: "OUTPUT",
+            reason: "Proyeksi kolom target",
+          },
+          {
+            id: "p-2",
+            data: { name: "Budi Santoso", score: 85 },
+            status: "keep",
+            statusText: "OUTPUT",
+            reason: "Proyeksi kolom target",
+          },
+        ],
+      },
+      {
+        stepNumber: 2,
         clause: "FROM students s",
         title: "Pemilihan Tabel Sumber (Data Source)",
-        badge: "01 / FROM",
+        badge: "02 / FROM",
         description:
           "DBMS memuat dataset awal dari tabel utama `students` ke memori.",
         explanation:
@@ -74,10 +102,10 @@ export function processQuerySimulation(rawQuery: string): {
         ],
       },
       {
-        stepNumber: 2,
+        stepNumber: 3,
         clause: "JOIN scores sc ON s.id = sc.student_id",
         title: "Pencocokan Relasional (INNER JOIN)",
-        badge: "02 / JOIN",
+        badge: "03 / JOIN",
         description:
           "Mencari kecocokan kunci antara `students.id` dan `scores.student_id`.",
         explanation:
@@ -127,10 +155,10 @@ export function processQuerySimulation(rawQuery: string): {
         ],
       },
       {
-        stepNumber: 3,
+        stepNumber: 4,
         clause: "WHERE sc.score >= 80",
         title: "Penyaringan Predikat (Row Filtering)",
-        badge: "03 / WHERE",
+        badge: "04 / WHERE",
         description:
           "Mengevaluasi kondisi boolean `score >= 80` pada setiap baris gabungan.",
         explanation:
@@ -172,34 +200,6 @@ export function processQuerySimulation(rawQuery: string): {
           },
         ],
       },
-      {
-        stepNumber: 4,
-        clause: "SELECT s.name, sc.score",
-        title: "Proyeksi Kolom Akhir (Column Projection)",
-        badge: "04 / SELECT",
-        description:
-          "Memilih hanya atribut yang diminta oleh pengguna (`name` dan `score`).",
-        explanation:
-          "Kolom-kolom perantara disingkirkan. Hanya dataset hasil proyeksi yang dikirimkan ke pengguna.",
-        rowsBeforeCount: 2,
-        rowsAfterCount: 2,
-        rowEvaluations: [
-          {
-            id: "p-1",
-            data: { name: "Andi Pratama", score: 90 },
-            status: "keep",
-            statusText: "OUTPUT",
-            reason: "Proyeksi kolom selesai",
-          },
-          {
-            id: "p-2",
-            data: { name: "Budi Santoso", score: 85 },
-            status: "keep",
-            statusText: "OUTPUT",
-            reason: "Proyeksi kolom selesai",
-          },
-        ],
-      },
     ];
 
     return {
@@ -222,9 +222,50 @@ export function processQuerySimulation(rawQuery: string): {
   const steps: QueryStep[] = [
     {
       stepNumber: 1,
+      clause: "SELECT *",
+      title: "Proyeksi Kolom Target",
+      badge: "01 / SELECT",
+      description: "Menentukan seluruh kolom tabel sebagai target proyeksi.",
+      explanation:
+        "Semua kolom yang tersedia pada tabel sumber akan ditampilkan di hasil akhir.",
+      rowsBeforeCount: 0,
+      rowsAfterCount: 4,
+      rowEvaluations: [
+        {
+          id: "st-res-1",
+          data: { id: 1, name: "Andi Pratama", major: "Informatika" },
+          status: "keep",
+          statusText: "OUTPUT",
+          reason: "Kolom target ditampilkan",
+        },
+        {
+          id: "st-res-2",
+          data: { id: 2, name: "Budi Santoso", major: "Sistem Informasi" },
+          status: "keep",
+          statusText: "OUTPUT",
+          reason: "Kolom target ditampilkan",
+        },
+        {
+          id: "st-res-3",
+          data: { id: 3, name: "Citra Dewi", major: "Informatika" },
+          status: "keep",
+          statusText: "OUTPUT",
+          reason: "Kolom target ditampilkan",
+        },
+        {
+          id: "st-res-4",
+          data: { id: 4, name: "Dian Anggraini", major: "Teknik Komputer" },
+          status: "keep",
+          statusText: "OUTPUT",
+          reason: "Kolom target ditampilkan",
+        },
+      ],
+    },
+    {
+      stepNumber: 2,
       clause: "FROM students",
       title: "Pemilihan Tabel Sumber (Data Source)",
-      badge: "01 / FROM",
+      badge: "02 / FROM",
       description: "DBMS memuat seluruh dataset dari tabel `students`.",
       explanation: "Tabel `students` dipilih sebagai satu-satunya sumber data.",
       rowsBeforeCount: 4,
@@ -257,47 +298,6 @@ export function processQuerySimulation(rawQuery: string): {
           status: "source",
           statusText: "LOADED",
           reason: "Baris termuat",
-        },
-      ],
-    },
-    {
-      stepNumber: 2,
-      clause: "SELECT *",
-      title: "Proyeksi Kolom",
-      badge: "02 / SELECT",
-      description: "Menampilkan seluruh kolom tanpa filter predikat.",
-      explanation:
-        "Semua baris dan kolom diproyeksikan langsung ke hasil akhir.",
-      rowsBeforeCount: 4,
-      rowsAfterCount: 4,
-      rowEvaluations: [
-        {
-          id: "st-res-1",
-          data: { id: 1, name: "Andi Pratama", major: "Informatika" },
-          status: "keep",
-          statusText: "OUTPUT",
-          reason: "Baris ditampilkan",
-        },
-        {
-          id: "st-res-2",
-          data: { id: 2, name: "Budi Santoso", major: "Sistem Informasi" },
-          status: "keep",
-          statusText: "OUTPUT",
-          reason: "Baris ditampilkan",
-        },
-        {
-          id: "st-res-3",
-          data: { id: 3, name: "Citra Dewi", major: "Informatika" },
-          status: "keep",
-          statusText: "OUTPUT",
-          reason: "Baris ditampilkan",
-        },
-        {
-          id: "st-res-4",
-          data: { id: 4, name: "Dian Anggraini", major: "Teknik Komputer" },
-          status: "keep",
-          statusText: "OUTPUT",
-          reason: "Baris ditampilkan",
         },
       ],
     },

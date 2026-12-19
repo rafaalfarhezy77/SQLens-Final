@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-type Stage = "FROM" | "JOIN" | "WHERE" | "RESULT";
+type Stage = "SELECT" | "FROM" | "JOIN" | "WHERE" | "RESULT";
 
 interface StudentScoreRow {
   id: number;
@@ -44,34 +44,46 @@ const DATA_INITIAL: StudentScoreRow[] = [
 ];
 
 export function InteractiveSimulator() {
-  const [activeStage, setActiveStage] = useState<Stage>("FROM");
+  const [activeStage, setActiveStage] = useState<Stage>("SELECT");
 
   const stageConfig = {
+    SELECT: {
+      badge: "STAGE 1 / 5 : COLUMN PROJECTION",
+      explanation:
+        "SELECT menentukan kolom target yang ingin ditampilkan pada hasil akhir: students.name dan scores.score.",
+      code: "SELECT students.name, scores.score",
+    },
     FROM: {
-      badge: "STAGE 1 / 4 : SOURCE TABLE",
+      badge: "STAGE 2 / 5 : SOURCE TABLE",
       explanation:
         "FROM membaca 4 baris mahasiswa dari tabel sumber `students` (id, name, major).",
       code: "FROM students",
     },
     JOIN: {
-      badge: "STAGE 2 / 4 : RELATIONAL JOIN",
+      badge: "STAGE 3 / 5 : RELATIONAL JOIN",
       explanation:
         "JOIN mencocokkan primary key `students.id` dengan foreign key `scores.student_id`.",
       code: "JOIN scores ON students.id = scores.student_id",
     },
     WHERE: {
-      badge: "STAGE 3 / 4 : ROW FILTERING",
+      badge: "STAGE 4 / 5 : ROW FILTERING",
       explanation:
         "WHERE mengevaluasi predikat (scores.score >= 80). Citra Dewi dan Dian Anggraini terfilter keluar.",
       code: "WHERE scores.score >= 80",
     },
     RESULT: {
-      badge: "STAGE 4 / 4 : PROJECTION RESULT",
+      badge: "STAGE 5 / 5 : FINAL RESULT SET",
       explanation:
-        "SELECT memproyeksikan kolom akhir (students.name, scores.score) dari 2 baris yang lolos filter.",
-      code: "SELECT students.name, scores.score",
+        "Result set akhir menampilkan kolom target (students.name, scores.score) dari 2 baris yang lolos filter.",
+      code: "RESULT SET (2 ROWS)",
     },
   }[activeStage];
+
+  const isProjectionOnly = activeStage === "SELECT" || activeStage === "RESULT";
+  const displayedRows =
+    activeStage === "RESULT"
+      ? DATA_INITIAL.filter((row) => row.score >= 80)
+      : DATA_INITIAL;
 
   return (
     <div className="neo-card p-6 sm:p-8 bg-white">
@@ -85,18 +97,20 @@ export function InteractiveSimulator() {
           Stages:
         </span>
 
-        {(["FROM", "JOIN", "WHERE", "RESULT"] as Stage[]).map((stage, idx) => (
-          <button
-            key={stage}
-            type="button"
-            role="tab"
-            onClick={() => setActiveStage(stage)}
-            className={`neo-btn-tab ${activeStage === stage ? "is-active" : ""}`}
-            aria-selected={activeStage === stage}
-          >
-            {idx + 1}. {stage}
-          </button>
-        ))}
+        {(["SELECT", "FROM", "JOIN", "WHERE", "RESULT"] as Stage[]).map(
+          (stage, idx) => (
+            <button
+              key={stage}
+              type="button"
+              role="tab"
+              onClick={() => setActiveStage(stage)}
+              className={`neo-btn-tab ${activeStage === stage ? "is-active" : ""}`}
+              aria-selected={activeStage === stage}
+            >
+              {idx + 1}. {stage}
+            </button>
+          ),
+        )}
       </div>
 
       {/* Active Stage Info Banner */}
@@ -126,7 +140,7 @@ export function InteractiveSimulator() {
           aria-label="Tabel Simulasi Data Mahasiswa"
         >
           <thead>
-            {activeStage === "RESULT" ? (
+            {isProjectionOnly ? (
               <tr>
                 <th
                   scope="col"
@@ -189,8 +203,8 @@ export function InteractiveSimulator() {
             )}
           </thead>
           <tbody className="divide-y-2 divide-[#111111] bg-white">
-            {activeStage === "RESULT"
-              ? DATA_INITIAL.filter((row) => row.score >= 80).map((row) => (
+            {isProjectionOnly
+              ? displayedRows.map((row) => (
                   <tr
                     key={row.id}
                     className="border-b-2 border-[#111111] last:border-b-0"
@@ -269,8 +283,8 @@ export function InteractiveSimulator() {
       {/* Bottom Micro-Explainer */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#666666]">
         <span>
-          Tip: Klik tab 1. FROM, 2. JOIN, 3. WHERE, dan 4. RESULT untuk melihat
-          transformasi data nyata.
+          Tip: Klik tab 1. SELECT, 2. FROM, 3. JOIN, 4. WHERE, dan 5. RESULT
+          untuk melihat transformasi data tahap demi tahap.
         </span>
         <span className="font-bold text-[#111111]">Live Simulation</span>
       </div>
