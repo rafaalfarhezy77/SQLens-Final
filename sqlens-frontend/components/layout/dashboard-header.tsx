@@ -48,12 +48,6 @@ export async function DashboardHeader() {
           className="hidden md:flex items-center gap-4 lg:gap-5 font-bold text-sm tracking-wide uppercase"
           aria-label="Top Navigation"
         >
-          <Link
-            href="/"
-            className="border-2 border-transparent hover:bg-[#111111] hover:text-[#FFD600] px-2.5 py-1.5 transition-all text-[#111111] whitespace-nowrap"
-          >
-            Beranda
-          </Link>
           {topNavItems.map((item) => (
             <Link
               key={item.href}

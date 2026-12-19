@@ -52,6 +52,7 @@ export function DatasetPreview({
       : "case";
 
   const [activeTab, setActiveTab] = useState<"case" | "shared" | "custom">(defaultTab);
+  const [selectedTableName, setSelectedTableName] = useState<string>("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
 
@@ -68,6 +69,15 @@ export function DatasetPreview({
   };
 
   const currentTables = getActiveTables();
+  const effectiveSelectedTable =
+    selectedTableName === "all" ||
+    currentTables.some((t) => t.name === selectedTableName)
+      ? selectedTableName
+      : "all";
+  const displayedTables =
+    effectiveSelectedTable === "all"
+      ? currentTables
+      : currentTables.filter((t) => t.name === effectiveSelectedTable);
 
   const handleReset = async () => {
     if (
@@ -219,7 +229,37 @@ export function DatasetPreview({
         </div>
 
         {/* Content Area */}
-        <div className="space-y-6 flex-1 p-4 md:p-5 overflow-x-auto">
+        <div className="space-y-4 flex-1 p-4 md:p-5 overflow-x-auto max-h-[540px] overflow-y-auto">
+          {currentTables.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-[#111111]/20">
+              <button
+                type="button"
+                onClick={() => setSelectedTableName("all")}
+                className={`px-2 py-0.5 text-[10px] font-mono font-bold uppercase border border-[#111111] cursor-pointer transition-colors ${
+                  effectiveSelectedTable === "all"
+                    ? "bg-[#FFD600] text-[#111111]"
+                    : "bg-[#F7F7F2] text-[#555555] hover:bg-[#FFF3A3]"
+                }`}
+              >
+                Semua ({currentTables.length})
+              </button>
+              {currentTables.map((tbl) => (
+                <button
+                  key={tbl.name}
+                  type="button"
+                  onClick={() => setSelectedTableName(tbl.name)}
+                  className={`px-2 py-0.5 text-[10px] font-mono font-bold border border-[#111111] cursor-pointer transition-colors ${
+                    effectiveSelectedTable === tbl.name
+                      ? "bg-[#111111] text-[#FFD600]"
+                      : "bg-white text-[#111111] hover:bg-[#FFF3A3]"
+                  }`}
+                >
+                  {tbl.name}
+                </button>
+              ))}
+            </div>
+          )}
+
           {activeTab === "custom" && !customInfo?.has_custom_dataset ? (
             <div className="border-2 border-dashed border-[#111111] p-8 text-center bg-[#F7F7F2]/60 space-y-3">
               <div className="w-12 h-12 bg-[#FFF3A3] border-2 border-[#111111] rounded-full mx-auto flex items-center justify-center shadow-[2px_2px_0px_#111111]">
@@ -250,7 +290,7 @@ export function DatasetPreview({
               </p>
             </div>
           ) : (
-            currentTables.map((table) => (
+            displayedTables.map((table) => (
               <div key={table.name} className="space-y-2">
                 <div className="flex items-center justify-between font-mono text-xs font-bold border-b-2 border-[#111111] pb-1.5">
                   <span className="flex items-center gap-1.5 text-[#111111] uppercase tracking-wide">

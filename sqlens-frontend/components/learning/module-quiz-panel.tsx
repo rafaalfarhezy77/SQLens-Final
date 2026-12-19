@@ -16,6 +16,27 @@ import type { ModuleProgressStatus } from "@/lib/api/contracts/learning-progress
 import type { LessonQuizQuestion } from "@/lib/data/learning";
 import { cn } from "@/lib/utils/cn";
 
+function renderInlineCode(text: string): React.ReactNode {
+  if (!text.includes("`")) return text;
+  const parts = text.split(/(`[^`]+`)/g);
+  let cursor = 0;
+  return parts.map((part) => {
+    const start = cursor;
+    cursor += part.length;
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={`code-${start}-${part.length}`}
+          className="bg-[#181818] text-[#00D084] font-mono text-[0.9em] px-1.5 py-0.5 border border-[#111111] mx-0.5 rounded-none"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={`text-${start}-${part.length}`}>{part}</span>;
+  });
+}
+
 export interface ModuleQuizPanelProps {
   moduleId: string;
   initialStatus: ModuleProgressStatus;
@@ -268,7 +289,7 @@ export function ModuleQuizPanel({
               </legend>
 
               <p className="text-xs sm:text-sm font-bold text-[#111111] leading-relaxed">
-                {q.question}
+                {renderInlineCode(q.question)}
               </p>
 
               {q.codeSnippet && (
@@ -314,7 +335,7 @@ export function ModuleQuizPanel({
                         <strong className="mr-2">
                           {String.fromCharCode(65 + optIdx)}.
                         </strong>
-                        {opt}
+                        {renderInlineCode(opt)}
                       </span>
                       {submitted && isRightOption && (
                         <CheckCircle2
@@ -345,7 +366,7 @@ export function ModuleQuizPanel({
                   <p className="font-black uppercase text-[11px] mb-0.5">
                     {isCorrect ? "Jawaban Benar!" : "Penjelasan:"}
                   </p>
-                  <p className="font-medium">{q.explanation}</p>
+                  <p className="font-medium">{renderInlineCode(q.explanation)}</p>
                 </div>
               )}
             </fieldset>

@@ -99,6 +99,7 @@ export default async function PlaygroundPage({
     const response = await executeQueryForCurrentUser({
       query: currentQuery,
       sharedDatasetId: activeSharedId,
+      studyCaseId: activeSharedId ? undefined : activeCaseId,
     });
     if (response.payload.status === "success") {
       executionResult = response.payload;
@@ -180,23 +181,34 @@ export default async function PlaygroundPage({
 
       {/* Case Study Card (Overview, Challenges, Sample Queries) */}
       {activeCaseDetail && !activeSharedId && (
-        <CaseStudyCard caseStudy={activeCaseDetail} />
+        <CaseStudyCard
+          caseStudy={activeCaseDetail}
+          currentQuery={currentQuery}
+        />
       )}
 
-      {/* Two Column Section: SQL Editor & Dataset Sandbox */}
+      {/* Two Column Section: SQL Editor + Output & Dataset Sandbox */}
       <div
         id="sql-editor-section"
         className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
-        {/* Left: SQL Editor (7 Cols on desktop) */}
+        {/* Left: SQL Editor & Immediate Result/Error (7 Cols on desktop) */}
         <div className="lg:col-span-7 space-y-4">
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>
             <SqlEditor
               initialQuery={currentQuery}
               presets={editorPresets}
               sharedDatasetId={activeSharedId}
+              studyCaseId={activeSharedId ? undefined : activeCaseId}
             />
           </Suspense>
+
+          <QueryResult
+            result={executionResult}
+            error={executionError}
+            errorHint={executionErrorHint}
+            query={currentQuery}
+          />
         </div>
 
         {/* Right: Dataset Preview (5 Cols on desktop) */}
@@ -210,16 +222,6 @@ export default async function PlaygroundPage({
             sharedDatasetTitle={activeSharedDetail?.title}
           />
         </div>
-      </div>
-
-      {/* Query Result Section (Server Component) */}
-      <div className="space-y-4">
-        <QueryResult
-          result={executionResult}
-          error={executionError}
-          errorHint={executionErrorHint}
-          query={currentQuery}
-        />
       </div>
 
       {/* Query-to-Visual Explanation Section (Server Component) */}

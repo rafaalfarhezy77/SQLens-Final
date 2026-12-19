@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   Terminal,
   CheckCircle2,
@@ -109,6 +110,7 @@ export default async function LessonDetailPage({
   const initialStatus = progressRecord?.status ?? "not_started";
 
   const currentIdx = allModules.findIndex((m) => m.slug === lessonModule.slug);
+  const prevModule = currentIdx > 0 ? allModules[currentIdx - 1] : undefined;
   const nextModule =
     currentIdx >= 0 && currentIdx + 1 < allModules.length
       ? allModules[currentIdx + 1]
@@ -304,6 +306,40 @@ export default async function LessonDetailPage({
             }
             nextModuleTitle={nextModule?.id}
           />
+
+          {/* Bottom Module Navigation */}
+          {(prevModule || nextModule) && (
+            <nav
+              aria-label="Navigasi Antar Modul"
+              className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t-2 border-[#111111]"
+            >
+              {prevModule ? (
+                <Link
+                  href={`/dashboard/learning/${prevModule.slug}`}
+                  className="neo-btn neo-btn-white text-xs py-2 px-4 flex items-center gap-2"
+                >
+                  <ArrowLeft size={14} />
+                  <span>
+                    Sebelumnya: {prevModule.id} — {prevModule.title}
+                  </span>
+                </Link>
+              ) : (
+                <span />
+              )}
+
+              {nextModule ? (
+                <Link
+                  href={`/dashboard/learning/${nextModule.slug}`}
+                  className="neo-btn neo-btn-dark text-xs py-2 px-4 flex items-center gap-2 ml-auto"
+                >
+                  <span>
+                    Berikutnya: {nextModule.id} — {nextModule.title}
+                  </span>
+                  <ArrowRight size={14} />
+                </Link>
+              ) : null}
+            </nav>
+          )}
         </CardContent>
       </Card>
     </div>

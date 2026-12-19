@@ -4,8 +4,17 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 
-export function LandingHeader() {
+export interface LandingHeaderProps {
+  session?: {
+    name: string;
+    role: "mahasiswa" | "dosen";
+  } | null;
+}
+
+export function LandingHeader({ session }: LandingHeaderProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const dashboardHref =
+    session?.role === "dosen" ? "/dashboard/lecturer" : "/dashboard";
 
   const scrollToSection = (id: string) => {
     setMobileOpen(false);
@@ -80,19 +89,35 @@ export function LandingHeader() {
         </nav>
 
         {/* Header Auth Container (Desktop) */}
-        <div className="hidden md:flex items-center gap-2.5">
-          <Link
-            href="/login"
-            className="px-3.5 py-2 font-mono font-bold text-xs uppercase tracking-wider text-[#111111] hover:bg-[#FFF3A3] border-2 border-transparent hover:border-[#111111] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-black"
-          >
-            Sign In
-          </Link>
-          <Link
-            href="/register"
-            className="neo-btn text-xs py-2 px-4 shadow-[2px_2px_0_#111111] focus:outline-none focus-visible:ring-2 focus-visible:ring-black"
-          >
-            Register
-          </Link>
+        <div className="hidden md:flex items-center gap-2.5 shrink-0">
+          {session ? (
+            <>
+              <span className="hidden lg:inline-flex items-center font-mono text-xs font-bold text-[#111111] bg-[#F7F7F2] px-2.5 py-1.5 border-2 border-[#111111] whitespace-nowrap max-w-[140px] truncate">
+                {session.name}
+              </span>
+              <Link
+                href={dashboardHref}
+                className="neo-btn text-xs py-2 px-4 shadow-[2px_2px_0_#111111] whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-black"
+              >
+                Buka Dashboard
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="px-3.5 py-2 font-mono font-bold text-xs uppercase tracking-wider text-[#111111] hover:bg-[#FFF3A3] border-2 border-transparent hover:border-[#111111] transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-black"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/register"
+                className="neo-btn text-xs py-2 px-4 shadow-[2px_2px_0_#111111] whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-black"
+              >
+                Register
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile Hamburger Button */}
@@ -157,22 +182,32 @@ export function LandingHeader() {
           </Link>
 
           <div className="pt-2 border-t-2 border-[#111111]">
-            <div className="grid grid-cols-2 gap-2">
+            {session ? (
               <Link
-                href="/login"
+                href={dashboardHref}
                 onClick={() => setMobileOpen(false)}
-                className="py-2.5 px-3 bg-white hover:bg-neutral-100 border-2 border-[#111111] font-mono font-bold text-xs uppercase text-center shadow-[2px_2px_0_#111111]"
+                className="neo-btn block text-center text-xs py-2.5 w-full"
               >
-                Sign In
+                Buka Dashboard ({session.name})
               </Link>
-              <Link
-                href="/register"
-                onClick={() => setMobileOpen(false)}
-                className="neo-btn text-center text-xs py-2.5"
-              >
-                Register
-              </Link>
-            </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="py-2.5 px-3 bg-white hover:bg-neutral-100 border-2 border-[#111111] font-mono font-bold text-xs uppercase text-center shadow-[2px_2px_0_#111111] whitespace-nowrap"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/register"
+                  onClick={() => setMobileOpen(false)}
+                  className="neo-btn text-center text-xs py-2.5 whitespace-nowrap"
+                >
+                  Register
+                </Link>
+              </div>
+            )}
           </div>
         </nav>
       )}

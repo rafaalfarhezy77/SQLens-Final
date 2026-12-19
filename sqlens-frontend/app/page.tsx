@@ -30,7 +30,11 @@ export default async function HomePage() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F7F2] text-[#111111] antialiased bg-grid-pattern selection:bg-[#FFD600] selection:text-[#111111]">
       {/* SECTION 1 — HEADER / NAVIGATION */}
-      <LandingHeader />
+      <LandingHeader
+        session={
+          session ? { name: session.name, role: session.role } : null
+        }
+      />
 
       <main>
         {/* SECTION 2 — HERO */}
