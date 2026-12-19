@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, AlertTriangle, Play, HelpCircle } from "lucide-react";
+import { CheckCircle2, ShieldCheck, Play, HelpCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { QueryHistory } from "@/components/playground/query-history";
 import { listQueryHistoryForCurrentUser } from "@/lib/api/server/query-history";
@@ -33,13 +33,13 @@ export default async function QueryHistoryPage() {
       <header className="neo-card p-6 sm:p-8 bg-white flex flex-col md:flex-row md:items-center md:justify-between gap-6">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2">
-            <Badge variant="yellow">LEARNING ACTIVITY</Badge>
+            <Badge variant="yellow">AKTIVITAS BELAJAR</Badge>
             <span className="font-mono text-xs text-[#666666]">
               Sesi Pembelajaran Aktif
             </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-[#111111]">
-            QUERY HISTORY
+            RIWAYAT QUERY
           </h1>
           <p className="text-xs sm:text-sm text-[#555555] font-semibold max-w-2xl leading-relaxed">
             Lihat kembali aktivitas query kamu, temukan query yang perlu
@@ -53,7 +53,7 @@ export default async function QueryHistoryPage() {
             className="neo-btn text-xs sm:text-sm py-3 px-6 shadow-[4px_4px_0_#111111] flex items-center gap-2"
           >
             <Play size={14} className="fill-current" />
-            <span>OPEN SQL PLAYGROUND</span>
+            <span>BUKA SQL PLAYGROUND</span>
           </Link>
         </div>
       </header>
@@ -67,14 +67,14 @@ export default async function QueryHistoryPage() {
         <article className="neo-card p-5 bg-white flex flex-col justify-between">
           <div>
             <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#666666] block mb-2">
-              TOTAL QUERIES
+              TOTAL QUERY
             </span>
             <p className="font-mono text-3xl sm:text-4xl font-black text-[#111111]">
               {totalQueries}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t-2 border-[#111111] text-xs font-medium text-[#555555]">
-            query tersimpan dalam learning history
+            query tersimpan dalam riwayat belajar
           </div>
         </article>
 
@@ -83,7 +83,7 @@ export default async function QueryHistoryPage() {
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
-                SUCCESS RATE
+                TINGKAT BERHASIL
               </span>
               <span className="w-6 h-6 bg-[#00D084] border-2 border-[#111111] flex items-center justify-center font-bold text-xs">
                 <CheckCircle2
@@ -107,7 +107,7 @@ export default async function QueryHistoryPage() {
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
-                NEEDS REVIEW
+                PERLU DITINJAU
               </span>
               <span className="w-6 h-6 bg-[#FFD600] border-2 border-[#111111] flex items-center justify-center font-bold text-xs">
                 <HelpCircle
@@ -127,22 +127,22 @@ export default async function QueryHistoryPage() {
         </article>
 
         {/* Sandbox */}
-        <article className="neo-card p-5 bg-[#FDE8E8] flex flex-col justify-between">
+        <article className="neo-card p-5 bg-[#E8F8F0] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF5A5F]">
-                ISOLATED
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#065F46]">
+                TERISOLASI
               </span>
-              <span className="w-6 h-6 bg-[#FF5A5F] text-white border-2 border-[#111111] flex items-center justify-center font-bold text-xs">
-                <AlertTriangle size={14} strokeWidth={2.5} />
+              <span className="w-6 h-6 bg-[#00D084] text-[#111111] border-2 border-[#111111] flex items-center justify-center font-bold text-xs">
+                <ShieldCheck size={14} strokeWidth={2.5} />
               </span>
             </div>
-            <p className="font-mono text-3xl sm:text-4xl font-black text-[#FF5A5F]">
-              Safe
+            <p className="font-mono text-3xl sm:text-4xl font-black text-[#065F46]">
+              Aman
             </p>
           </div>
-          <div className="mt-4 pt-3 border-t-2 border-[#111111] text-xs font-semibold text-[#FF5A5F]">
-            read-only sandbox simulation
+          <div className="mt-4 pt-3 border-t-2 border-[#111111] text-xs font-semibold text-[#111111]">
+            simulasi sandbox read-only
           </div>
         </article>
       </section>

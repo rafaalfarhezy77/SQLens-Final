@@ -136,7 +136,7 @@ export default async function PlaygroundPage({
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="neo-badge neo-badge-dark text-[11px] py-0.5 px-2">
-                LEARNING MODE
+                MODE BELAJAR
               </span>
               <span className="font-mono text-[11px] font-bold bg-white px-2 py-0.5 border border-[#111111]">
                 Multi-Studi Kasus &amp; Visualisasi

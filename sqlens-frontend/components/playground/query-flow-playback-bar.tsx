@@ -169,10 +169,10 @@ export function QueryFlowPlaybackBar({ nodes }: QueryFlowPlaybackBarProps) {
             setPlayback({ isPlaying: false });
           }}
           title="Tampilkan Semua Node"
-          className="px-2 py-1 text-[11px] bg-[#333333] hover:bg-[#444444] text-white/90 border border-[#555555] active:translate-y-0.5 cursor-pointer ml-1"
+          className="px-2 py-1 text-[11px] bg-[#333333] hover:bg-[#444444] text-white/90 border border-[#555555] active:translate-y-0.5 cursor-pointer ml-1 whitespace-nowrap"
         >
           <RotateCcw size={12} className="inline mr-1" />
-          Reset
+          Reset Simulasi
         </button>
       </div>
 

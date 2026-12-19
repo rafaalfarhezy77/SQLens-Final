@@ -416,29 +416,6 @@ export function CaseStudyCard({
               )}
             </div>
           )}
-
-          {/* Sample Queries Quick Launcher */}
-          {caseStudy.sampleQueries.length > 0 && (
-            <div className="space-y-2 pt-1">
-              <span className="text-xs font-black uppercase text-[#111111] tracking-wider block">
-                CONTOH QUERY CEPAT:
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {caseStudy.sampleQueries.map((sq) => (
-                  <button
-                    key={`${sq.title}-${sq.query}`}
-                    type="button"
-                    onClick={() => handleApplyQuery(sq.query)}
-                    className="text-xs font-mono font-bold bg-[#F7F7F2] hover:bg-[#FFF3A3] border border-[#111111] px-2.5 py-1 transition-colors flex items-center gap-1.5 shadow-[1px_1px_0_#111111] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
-                    title={sq.explanation}
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#00A854]" />
-                    <span>{sq.title}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       )}
     </div>

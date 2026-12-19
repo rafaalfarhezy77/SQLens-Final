@@ -57,7 +57,7 @@ export function QueryFlowCanvas({
     const pad = containerWidth < 480 ? 24 : 56;
     const scaleX = Math.max(containerWidth - pad, 120) / graph.width;
     const scaleY = Math.max(containerHeight - pad, 120) / graph.height;
-    const newZoom = Math.min(Math.max(Math.min(scaleX, scaleY), 0.35), 1.1);
+    const newZoom = Math.min(Math.max(Math.min(scaleX, scaleY), 0.72), 1.1);
 
     const scaledWidth = graph.width * newZoom;
     const scaledHeight = graph.height * newZoom;
@@ -65,7 +65,7 @@ export function QueryFlowCanvas({
     setZoom(newZoom);
     setPan({
       x: (containerWidth - scaledWidth) / 2,
-      y: (containerHeight - scaledHeight) / 2,
+      y: Math.max(20, (containerHeight - scaledHeight) / 2),
     });
   }, [graph.width, graph.height, graph.nodes.length]);
 

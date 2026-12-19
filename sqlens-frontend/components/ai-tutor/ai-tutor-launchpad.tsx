@@ -301,7 +301,7 @@ export function AiTutorLaunchpad() {
 
             {/* Right Column: SQL Query Area (5 Cols) */}
             <div className="lg:col-span-5 space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="custom-sql-query-input"
                   className="font-mono text-xs font-black uppercase tracking-wider text-[#111111] flex items-center gap-1.5"
@@ -316,7 +316,7 @@ export function AiTutorLaunchpad() {
                       "SELECT students.name, scores.score\nFROM students\nJOIN scores ON students.id = scores.student_id\nWHERE scores.score >= 80;",
                     )
                   }
-                  className="font-mono text-[10px] font-bold underline hover:bg-white px-1.5 py-0.5 border border-[#111111] transition-colors cursor-pointer text-[#111111] bg-[#FFF3A3]"
+                  className="font-mono text-[10px] font-bold underline hover:bg-white px-1.5 py-0.5 border border-[#111111] transition-colors cursor-pointer text-[#111111] bg-[#FFF3A3] whitespace-nowrap shrink-0"
                 >
                   + Muat Contoh Query
                 </button>

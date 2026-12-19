@@ -78,9 +78,9 @@ export function LearningProgress({
             <li key={topic.id}>
               <Link
                 href={`/dashboard/learning/${topic.slug}`}
-                className="flex items-center justify-between p-3 bg-[#F7F7F2] border-2 border-[#111111] shadow-[2px_2px_0_#111111] hover:bg-white transition-colors"
+                className="flex items-center justify-between gap-3 p-3 bg-[#F7F7F2] border-2 border-[#111111] shadow-[2px_2px_0_#111111] hover:bg-white transition-colors"
               >
-                <span className="font-bold text-[#111111] truncate pr-2">
+                <span className="font-bold text-[#111111] leading-snug">
                   {topic.id} · {topic.title}
                 </span>
                 <span className={`shrink-0 neo-badge ${badgeVariant} text-[10px]`}>

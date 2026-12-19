@@ -150,12 +150,12 @@ export function QueryNodeDetailPanel({
         {/* Data Row Evaluations Preview */}
         {node.evaluations && node.evaluations.length > 0 && (
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[10px] uppercase font-bold text-black/60">
-                Preview Data Baris (Maks. {node.evaluations.length} Baris):
+                Pratinjau Data (Maks. {node.evaluations.length} Baris)
               </span>
-              <span className="text-[10px] text-black/50 font-bold">
-                Status Evaluasi
+              <span className="text-[10px] text-black/50 font-bold shrink-0">
+                Status
               </span>
             </div>
 
