@@ -10,20 +10,45 @@ import {
   Table2,
   Code2,
   CheckCircle2,
+  XCircle,
+  Loader2,
+  Eye,
+  X,
 } from "lucide-react";
 import type { StudyCaseDetail } from "@/lib/api/contracts/study-cases";
 
+interface ChallengeVerifyResult {
+  passed: boolean;
+  message: string;
+  expectedRowCount: number;
+  actualRowCount: number;
+  hint?: string | null;
+}
+
 interface CaseStudyCardProps {
   caseStudy: StudyCaseDetail;
+  currentQuery?: string;
   onSelectQuery?: (query: string) => void;
 }
 
-export function CaseStudyCard({ caseStudy, onSelectQuery }: CaseStudyCardProps) {
+export function CaseStudyCard({
+  caseStudy,
+  currentQuery,
+  onSelectQuery,
+}: CaseStudyCardProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isExpanded, setIsExpanded] = useState(false);
   const [showChallenges, setShowChallenges] = useState(true);
   const [activeHintId, setActiveHintId] = useState<string | null>(null);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [verifyResult, setVerifyResult] =
+    useState<ChallengeVerifyResult | null>(null);
+
+  const activeChallengeId = searchParams.get("challenge");
+  const activeChallenge = activeChallengeId
+    ? caseStudy.challenges.find((c) => c.id === activeChallengeId)
+    : undefined;
 
   const handleApplyQuery = (sql: string) => {
     if (onSelectQuery) {
@@ -38,6 +63,82 @@ export function CaseStudyCard({ caseStudy, onSelectQuery }: CaseStudyCardProps) 
     document
       .getElementById("sql-editor-section")
       ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
+  const handleStartChallenge = (challengeId: string) => {
+    setVerifyResult(null);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("challenge", challengeId);
+    setIsExpanded(false);
+    router.push(`/dashboard/playground?${params.toString()}`, {
+      scroll: false,
+    });
+    document
+      .getElementById("sql-editor-section")
+      ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
+  const handleCloseChallenge = () => {
+    setVerifyResult(null);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("challenge");
+    const qs = params.toString();
+    router.push(
+      qs ? `/dashboard/playground?${qs}` : "/dashboard/playground",
+      { scroll: false },
+    );
+  };
+
+  const handleVerifyChallenge = async () => {
+    if (!activeChallenge) return;
+    const queryToVerify =
+      (currentQuery || searchParams.get("q") || "").trim();
+    if (!queryToVerify) {
+      setVerifyResult({
+        passed: false,
+        message: "Tulis dan jalankan query SQL jawabanmu terlebih dahulu.",
+        expectedRowCount: 0,
+        actualRowCount: 0,
+        hint: activeChallenge.hint,
+      });
+      return;
+    }
+
+    setIsVerifying(true);
+    setVerifyResult(null);
+    try {
+      const res = await fetch(
+        `/api/study-cases/${encodeURIComponent(caseStudy.id)}/challenges/${encodeURIComponent(activeChallenge.id)}/verify`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: queryToVerify }),
+        },
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setVerifyResult({
+          passed: false,
+          message:
+            data?.message || "Gagal memeriksa jawaban tantangan. Coba lagi.",
+          expectedRowCount: 0,
+          actualRowCount: 0,
+          hint: data?.hint || activeChallenge.hint,
+        });
+      } else {
+        setVerifyResult(data as ChallengeVerifyResult);
+      }
+    } catch {
+      setVerifyResult({
+        passed: false,
+        message: "Koneksi gagal saat memverifikasi jawaban tantangan.",
+        expectedRowCount: 0,
+        actualRowCount: 0,
+        hint: activeChallenge.hint,
+      });
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
   return (
@@ -89,6 +190,116 @@ export function CaseStudyCard({ caseStudy, onSelectQuery }: CaseStudyCardProps) 
           )}
         </button>
       </div>
+
+      {/* Active Challenge Mode Bar (always visible when a challenge is selected) */}
+      {activeChallenge && (
+        <div
+          data-testid="active-challenge-bar"
+          className="border-t-2 border-[#111111] bg-[#FFFDE7] p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="neo-badge neo-badge-dark text-[10px] px-2 py-0.5">
+                  MODE TANTANGAN AKTIF
+                </span>
+                <span className="font-mono text-xs font-black text-[#111111]">
+                  {activeChallenge.title}
+                </span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 bg-[#FFF3A3] border border-[#111111]">
+                  {activeChallenge.difficulty}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm font-medium text-[#111111]">
+                {activeChallenge.description}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCloseChallenge}
+              className="p-1 border border-[#111111] bg-white hover:bg-[#FFE6E6] cursor-pointer shrink-0"
+              aria-label="Tutup Tantangan"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {activeHintId === activeChallenge.id && (
+            <div className="text-xs p-2.5 bg-white border border-[#111111] text-[#555500] font-mono flex items-start gap-2">
+              <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-[#D97706]" />
+              <span>{activeChallenge.hint}</span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isVerifying}
+              onClick={() => void handleVerifyChallenge()}
+              className="neo-btn bg-[#00D084] text-[#111111] text-xs py-1.5 px-3 flex items-center gap-1.5 cursor-pointer"
+            >
+              {isVerifying ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              )}
+              <span>{isVerifying ? "Memeriksa..." : "Cek Jawaban"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setActiveHintId((prev) =>
+                  prev === activeChallenge.id ? null : activeChallenge.id,
+                )
+              }
+              className="neo-btn neo-btn-white text-xs py-1.5 px-3 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Lightbulb className="w-3.5 h-3.5" />
+              <span>
+                {activeHintId === activeChallenge.id
+                  ? "Tutup Petunjuk"
+                  : "Lihat Petunjuk"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleApplyQuery(activeChallenge.starterQuery)}
+              className="text-xs font-mono font-bold underline text-[#555555] hover:text-[#111111] flex items-center gap-1 ml-auto cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Tampilkan Solusi</span>
+            </button>
+          </div>
+
+          {verifyResult && (
+            <div
+              role="status"
+              className={`border-2 p-3 text-xs font-mono flex items-start gap-2 ${
+                verifyResult.passed
+                  ? "bg-[#D4F4DD] border-[#00A854] text-[#065F46]"
+                  : "bg-[#FFE6E6] border-[#FF5A5F] text-[#991B1B]"
+              }`}
+            >
+              {verifyResult.passed ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              ) : (
+                <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              )}
+              <div className="space-y-1">
+                <p className="font-bold">{verifyResult.message}</p>
+                {!verifyResult.passed && verifyResult.hint && (
+                  <p className="text-[#111111]">
+                    <strong>Petunjuk:</strong> {verifyResult.hint}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Expandable Case Study Details, Challenges, and Quick Samples */}
       {isExpanded && (
@@ -191,7 +402,7 @@ export function CaseStudyCard({ caseStudy, onSelectQuery }: CaseStudyCardProps) 
 
                           <button
                             type="button"
-                            onClick={() => handleApplyQuery(c.starterQuery)}
+                            onClick={() => handleStartChallenge(c.id)}
                             className="neo-btn text-[11px] py-1 px-2.5 flex items-center gap-1.5 cursor-pointer"
                           >
                             <Code2 className="w-3 h-3" />

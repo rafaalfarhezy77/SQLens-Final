@@ -60,7 +60,7 @@ describe("CaseStudyCard", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("expands on click and navigates with scroll: false when applying a challenge query", async () => {
+  it("expands on click and activates challenge mode without leaking the solution query", async () => {
     const user = userEvent.setup();
     render(<CaseStudyCard caseStudy={mockCaseStudy} />);
 
@@ -73,7 +73,7 @@ describe("CaseStudyCard", () => {
 
     await user.click(screen.getByRole("button", { name: /Kerjakan Soal/i }));
     expect(pushMock).toHaveBeenCalledWith(
-      "/dashboard/playground?q=SELECT+*+FROM+students+WHERE+major+%3D+%27Informatika%27%3B",
+      "/dashboard/playground?challenge=ch-1",
       { scroll: false },
     );
   });

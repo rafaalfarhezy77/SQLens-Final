@@ -1,5 +1,7 @@
+from collections import Counter
 from datetime import date, datetime
 from decimal import Decimal
+import re
 from typing import Any
 from uuid import UUID
 
@@ -8,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import PublicApiError
 from app.schemas.study_cases import (
+    ChallengeVerifyResponse,
     SampleQuery,
     StudyCaseChallenge,
     StudyCaseDetail,
@@ -232,4 +235,103 @@ class StudyCaseService:
             challengesCount=len(case["challenges"]),
             tables=tables,
             challenges=[StudyCaseChallenge(**c) for c in case["challenges"]],
+        )
+
+    def verify_challenge(
+        self,
+        session: Session,
+        *,
+        case_id: str,
+        challenge_id: str,
+        query: str,
+        user_id: str | None = None,
+    ) -> ChallengeVerifyResponse:
+        case = STUDY_CASES_CATALOG.get(case_id.lower().strip())
+        if not case:
+            raise PublicApiError(
+                status_code=404,
+                code="STUDY_CASE_NOT_FOUND",
+                message=f"Studi kasus dengan ID '{case_id}' tidak ditemukan.",
+            )
+
+        challenge = next(
+            (c for c in case["challenges"] if c["id"] == challenge_id),
+            None,
+        )
+        if not challenge:
+            raise PublicApiError(
+                status_code=404,
+                code="CHALLENGE_NOT_FOUND",
+                message=f"Tantangan dengan ID '{challenge_id}' tidak ditemukan.",
+            )
+
+        from app.services.query_execution import QueryExecutionService
+
+        execution_service = QueryExecutionService()
+        expected_sql = challenge["starterQuery"]
+        _, expected_rows, _, _ = execution_service.execute(
+            session,
+            query=expected_sql,
+            user_id=user_id,
+            study_case_id=case["id"],
+        )
+
+        try:
+            _, actual_rows, _, _ = execution_service.execute(
+                session,
+                query=query,
+                user_id=user_id,
+                study_case_id=case["id"],
+            )
+        except PublicApiError as error:
+            return ChallengeVerifyResponse(
+                passed=False,
+                message=error.message,
+                expected_row_count=len(expected_rows),
+                actual_row_count=0,
+                hint=error.hint or challenge["hint"],
+            )
+
+        def _row_signature(row: dict[str, Any]) -> tuple[str, ...]:
+            return tuple("" if val is None else str(val) for val in row.values())
+
+        expected_sigs = [_row_signature(r) for r in expected_rows]
+        actual_sigs = [_row_signature(r) for r in actual_rows]
+        requires_order = re.search(r"\bORDER\s+BY\b", expected_sql, re.IGNORECASE) is not None
+
+        if requires_order:
+            is_match = expected_sigs == actual_sigs
+        else:
+            is_match = Counter(expected_sigs) == Counter(actual_sigs)
+
+        if is_match:
+            return ChallengeVerifyResponse(
+                passed=True,
+                message=f"Benar! Query kamu menghasilkan {len(actual_rows)} baris yang sesuai dengan ekspektasi tantangan.",
+                expected_row_count=len(expected_rows),
+                actual_row_count=len(actual_rows),
+                hint=None,
+            )
+
+        if len(actual_rows) != len(expected_rows):
+            mismatch_msg = (
+                f"Belum sesuai: query kamu mengembalikan {len(actual_rows)} baris, "
+                f"sedangkan tantangan mengharapkan {len(expected_rows)} baris."
+            )
+        elif requires_order and Counter(expected_sigs) == Counter(actual_sigs):
+            mismatch_msg = (
+                "Hampir benar! Data baris sudah cocok, tetapi urutannya belum sesuai. "
+                "Periksa kembali klausa ORDER BY (ASC/DESC)."
+            )
+        else:
+            mismatch_msg = (
+                "Belum sesuai: kolom atau nilai data hasil query belum sama dengan ekspektasi tantangan."
+            )
+
+        return ChallengeVerifyResponse(
+            passed=False,
+            message=mismatch_msg,
+            expected_row_count=len(expected_rows),
+            actual_row_count=len(actual_rows),
+            hint=challenge["hint"],
         )

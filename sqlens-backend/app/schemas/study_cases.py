@@ -52,3 +52,19 @@ class StudyCaseListResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     items: list[StudyCaseSummary]
+
+
+class ChallengeVerifyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    query: str = Field(min_length=5, max_length=500)
+
+
+class ChallengeVerifyResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    passed: bool
+    message: str
+    expected_row_count: int = Field(ge=0, alias="expectedRowCount")
+    actual_row_count: int = Field(ge=0, alias="actualRowCount")
+    hint: str | None = None
