@@ -133,17 +133,36 @@ class AiTutorService:
         except Exception:
             return None
 
-    def _get_fallback_response(self, prompt: str, query: str | None) -> AiTutorResponse:
-        search_text = f"{prompt} {query or ''}".lower()
+    def _match_scenario(self, text: str) -> dict[str, Any] | None:
+        normalized = text.lower()
+        best_scenario: dict[str, Any] | None = None
+        best_score = 0
+
         for scenario in FALLBACK_SCENARIOS:
-            for kw in scenario["keywords"]:
-                if kw in search_text:
-                    return AiTutorResponse(
-                        explanation=scenario["explanation"],
-                        hint=scenario["hint"],
-                        sqlConcept=scenario["sqlConcept"],
-                        reasoning=scenario["reasoning"],
-                    )
+            score = sum(
+                1
+                for kw in scenario["keywords"]
+                if re.search(rf"\b{re.escape(kw)}\b", normalized)
+            )
+            if score > best_score:
+                best_score = score
+                best_scenario = scenario
+
+        return best_scenario
+
+    def _get_fallback_response(self, prompt: str, query: str | None) -> AiTutorResponse:
+        # Prioritize matching the student's actual question before inspecting query text.
+        matched = self._match_scenario(prompt)
+        if matched is None and query:
+            matched = self._match_scenario(query)
+
+        if matched is not None:
+            return AiTutorResponse(
+                explanation=matched["explanation"],
+                hint=matched["hint"],
+                sqlConcept=matched["sqlConcept"],
+                reasoning=matched["reasoning"],
+            )
 
         # Default Socratic fallback
         return AiTutorResponse(
