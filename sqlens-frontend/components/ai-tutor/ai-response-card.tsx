@@ -100,7 +100,7 @@ export function AiResponseCard({
 
       {/* 2. Top Context Card: Question & Attached Query */}
       <section
-        className="neo-card p-5 sm:p-6 bg-[#111111] text-white shadow-[5px_5px_0_#FFD600] space-y-4"
+        className="border-3 border-[#111111] p-5 sm:p-6 bg-[#111111] text-white shadow-[5px_5px_0_#FFD600] space-y-4"
         aria-label="Pertanyaan yang Dianalisis"
       >
         <div className="flex items-center justify-between border-b border-white/20 pb-2.5 font-mono text-[11px] text-[#FFD600]">
