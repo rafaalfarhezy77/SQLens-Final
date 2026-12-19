@@ -1,6 +1,6 @@
-"""Deterministic logical query processing stage generation for SQLens.
+"""Deterministic query processing stage generation for SQLens.
 
-Evaluates logical processing flow (TABLE -> JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY -> LIMIT)
+Evaluates writing-order processing flow (SELECT -> FROM -> JOIN -> WHERE -> GROUP BY -> HAVING -> ORDER BY -> LIMIT)
 against read-only PostgreSQL execution context. Derives truthful cardinalities and provides
 graph topology metadata (nodeId, nodeType, parentIds, operationExpression).
 """
@@ -162,7 +162,27 @@ def build_educational_stages(session: Session, *, query: str, final_rows: list[R
     stages: list[dict[str, Any]] = []
     step_num = 1
 
-    # Stage 1: FROM / Table sources
+    # Stage 1: SELECT / Column Projection (writing order starts with SELECT)
+    select_node_id = "node-select"
+    stages.append(
+        _step(
+            step_num,
+            "SELECT",
+            "Pilih kolom target",
+            f"Menentukan kolom proyeksi ({projection_expr}) yang akan ditampilkan pada hasil query.",
+            [],
+            final_rows,
+            status="keep",
+            reason="Kolom target ditentukan oleh SELECT.",
+            node_id=select_node_id,
+            node_type="SELECT",
+            parent_ids=[],
+            operation_expression=projection_expr,
+        )
+    )
+
+    # Stage 2: FROM / Table sources
+    step_num += 1
     main_source_rows = _safe_rows(session, f"SELECT * FROM {main_table} LIMIT 10", fallback=final_rows)
     main_source_node_id = f"node-table-{main_table.lower()}"
 
@@ -179,7 +199,7 @@ def build_educational_stages(session: Session, *, query: str, final_rows: list[R
                 reason="Baris berasal dari tabel pendidikan.",
                 node_id=main_source_node_id,
                 node_type="TABLE",
-                parent_ids=[],
+                parent_ids=[select_node_id],
                 operation_expression=f"FROM {main_table}",
             )
         )
@@ -207,7 +227,7 @@ def build_educational_stages(session: Session, *, query: str, final_rows: list[R
                 reason="Baris berasal dari tabel pendidikan.",
                 node_id=main_source_node_id,
                 node_type="TABLE",
-                parent_ids=[],
+                parent_ids=[select_node_id],
                 operation_expression=f"FROM {', '.join(joined_sources_text)}",
             )
         )
@@ -351,28 +371,6 @@ def build_educational_stages(session: Session, *, query: str, final_rows: list[R
         )
         prev_node_id = having_node_id
         prev_rows = having_rows
-
-    # Stage: SELECT / Column Projection
-    step_num += 1
-    select_node_id = "node-select"
-    stages.append(
-        _step(
-            step_num,
-            "SELECT",
-            "Pilih kolom hasil",
-            "Proyeksi SELECT menghasilkan result set akhir yang dieksekusi PostgreSQL.",
-            prev_rows,
-            final_rows,
-            status="keep",
-            reason="Kolom dipilih oleh SELECT.",
-            node_id=select_node_id,
-            node_type="SELECT",
-            parent_ids=[prev_node_id],
-            operation_expression=projection_expr,
-        )
-    )
-    prev_node_id = select_node_id
-    prev_rows = final_rows
 
     # Stage: ORDER BY (if present)
     if order_by_expr:

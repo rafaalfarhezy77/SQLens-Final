@@ -23,15 +23,15 @@ class FakeSession:
 
 
 class EducationalStageTests(unittest.TestCase):
-    def test_where_query_has_source_where_and_select_stages(self) -> None:
+    def test_where_query_has_select_from_and_where_stages(self) -> None:
         stages = build_educational_stages(
             FakeSession(),  # type: ignore[arg-type]
             query="SELECT name FROM students WHERE major = 'Informatika'",
             final_rows=[{"name": "Andi"}],
         )
-        self.assertEqual([stage["clause"] for stage in stages], ["FROM", "WHERE", "SELECT"])
-        self.assertEqual(stages[1]["rowsBeforeCount"], 1)
-        self.assertEqual(stages[1]["rowsAfterCount"], 1)
+        self.assertEqual([stage["clause"] for stage in stages], ["SELECT", "FROM", "WHERE"])
+        self.assertEqual(stages[2]["rowsBeforeCount"], 1)
+        self.assertEqual(stages[2]["rowsAfterCount"], 1)
 
     def test_join_query_has_real_join_metadata_shape(self) -> None:
         stages = build_educational_stages(
@@ -39,7 +39,7 @@ class EducationalStageTests(unittest.TestCase):
             query="SELECT s.name, sc.score FROM students s INNER JOIN scores sc ON s.id = sc.student_id",
             final_rows=[{"name": "Andi", "score": 90}],
         )
-        join_stage = stages[1]
+        join_stage = stages[2]
         self.assertEqual(join_stage["clause"], "JOIN")
         self.assertEqual(join_stage["joinDetails"]["leftTable"], "students")
         self.assertEqual(join_stage["joinDetails"]["rightTable"], "scores")
@@ -51,9 +51,9 @@ class EducationalStageTests(unittest.TestCase):
             final_rows=[{"name": "Andi", "score": 90, "title": "Basis Data"}],
         )
         clauses = [stage["clause"] for stage in stages]
-        self.assertEqual(clauses, ["FROM", "JOIN", "JOIN", "SELECT"])
-        self.assertEqual(stages[1]["nodeType"], "JOIN")
+        self.assertEqual(clauses, ["SELECT", "FROM", "JOIN", "JOIN"])
         self.assertEqual(stages[2]["nodeType"], "JOIN")
+        self.assertEqual(stages[3]["nodeType"], "JOIN")
 
     def test_aggregation_and_ordering_stages(self) -> None:
         stages = build_educational_stages(
@@ -62,9 +62,9 @@ class EducationalStageTests(unittest.TestCase):
             final_rows=[{"major": "Informatika", "count": 2}],
         )
         clauses = [stage["clause"] for stage in stages]
-        self.assertEqual(clauses, ["FROM", "GROUP BY", "HAVING", "SELECT", "ORDER BY", "LIMIT"])
-        self.assertEqual(stages[1]["nodeType"], "GROUP_BY")
-        self.assertEqual(stages[2]["nodeType"], "HAVING")
+        self.assertEqual(clauses, ["SELECT", "FROM", "GROUP BY", "HAVING", "ORDER BY", "LIMIT"])
+        self.assertEqual(stages[2]["nodeType"], "GROUP_BY")
+        self.assertEqual(stages[3]["nodeType"], "HAVING")
         self.assertEqual(stages[4]["nodeType"], "ORDER_BY")
         self.assertEqual(stages[5]["nodeType"], "LIMIT")
 
@@ -79,5 +79,5 @@ class EducationalStageTests(unittest.TestCase):
             query="SELECT id, price FROM products",
             final_rows=[{"id": 1, "price": 15000000.0}],
         )
-        from_stage = stages[0]
+        from_stage = next(stage for stage in stages if stage["clause"] == "FROM")
         self.assertIsInstance(from_stage["rowEvaluations"][0]["data"]["price"], float)
