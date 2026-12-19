@@ -78,3 +78,29 @@ class AuthService:
         session.refresh(user)
         return user
 
+    def change_password(
+        self,
+        session: Session,
+        *,
+        user_id: str,
+        current_password: str,
+        new_password: str,
+    ) -> None:
+        user = session.scalar(select(User).where(User.id == user_id))
+        if not user:
+            raise PublicApiError(status_code=404, code="USER_NOT_FOUND", message="Pengguna tidak ditemukan.")
+        if not verify_password(current_password, user.password_hash):
+            raise PublicApiError(
+                status_code=400,
+                code="INVALID_CURRENT_PASSWORD",
+                message="Kata sandi saat ini tidak sesuai.",
+            )
+        if current_password == new_password:
+            raise PublicApiError(
+                status_code=400,
+                code="SAME_PASSWORD",
+                message="Kata sandi baru harus berbeda dari kata sandi saat ini.",
+            )
+        user.password_hash = hash_password(new_password)
+        session.commit()
+

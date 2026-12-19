@@ -122,3 +122,42 @@ export async function updateUserProfileOnBackend(
     };
   }
 }
+
+export async function changeUserPasswordOnBackend(
+  currentPassword: string,
+  newPassword: string,
+): Promise<{ success: boolean; message: string }> {
+  const { callAuthenticatedFastApi } = await import(
+    "@/lib/api/server/fastapi-client"
+  );
+  try {
+    const response = await callAuthenticatedFastApi("/v1/auth/change-password", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+
+    if (!response.ok) {
+      const apiError = apiErrorSchema.safeParse(response.body);
+      if (apiError.success) {
+        return { success: false, message: apiError.data.message };
+      }
+      return {
+        success: false,
+        message: "Gagal memperbarui kata sandi. Periksa kembali isian Anda.",
+      };
+    }
+
+    return { success: true, message: "Kata sandi berhasil diperbarui!" };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : "Terjadi kesalahan saat memperbarui kata sandi.",
+    };
+  }
+}

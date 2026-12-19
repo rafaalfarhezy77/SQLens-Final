@@ -46,3 +46,16 @@ class UpdateProfileRequest(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     avatar_url: str | None = Field(default=None, alias="avatarUrl")
 
+
+class ChangePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    current_password: str = Field(min_length=6, max_length=128, alias="currentPassword")
+    new_password: str = Field(min_length=8, max_length=128, alias="newPassword")
+
+
+class ChangePasswordResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: str
+

@@ -7,6 +7,8 @@ from app.core.security import TrustedUser, create_access_token, require_trusted_
 from app.db.session import get_db
 from app.schemas.auth import (
     AuthenticatedUserResponse,
+    ChangePasswordRequest,
+    ChangePasswordResponse,
     LoginRequest,
     RegisterRequest,
     UpdateProfileRequest,
@@ -52,4 +54,19 @@ def update_profile(
 ) -> AuthenticatedUserResponse:
     user = service.update_profile(session, user_id=current_user.user_id, name=payload.name)
     return AuthenticatedUserResponse.model_validate(user)
+
+
+@router.post("/change-password", response_model=ChangePasswordResponse)
+def change_password(
+    payload: ChangePasswordRequest,
+    current_user: CurrentUser,
+    session: DatabaseSession,
+) -> ChangePasswordResponse:
+    service.change_password(
+        session,
+        user_id=current_user.user_id,
+        current_password=payload.current_password,
+        new_password=payload.new_password,
+    )
+    return ChangePasswordResponse(message="Kata sandi berhasil diperbarui.")
 

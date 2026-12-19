@@ -14,6 +14,7 @@ import {
 } from "./session";
 import {
   authenticateWithBackend,
+  changeUserPasswordOnBackend,
   updateUserProfileOnBackend,
 } from "@/lib/api/server/auth";
 
@@ -185,4 +186,50 @@ export async function updateProfileAction(
   });
 
   return { success: true, message: "Profil berhasil diperbarui!" };
+}
+
+export async function changePasswordAction(
+  _prevState: { success?: boolean; message?: string; timestamp?: number },
+  formData: FormData,
+): Promise<{ success: boolean; message: string; timestamp: number }> {
+  const currentPassword = formData.get("currentPassword")?.toString() || "";
+  const newPassword = formData.get("newPassword")?.toString() || "";
+  const confirmPassword = formData.get("confirmPassword")?.toString() || "";
+
+  if (currentPassword.length < 6) {
+    return {
+      success: false,
+      message: "Kata sandi saat ini minimal 6 karakter.",
+      timestamp: Date.now(),
+    };
+  }
+  if (newPassword.length < 8) {
+    return {
+      success: false,
+      message: "Kata sandi baru minimal 8 karakter.",
+      timestamp: Date.now(),
+    };
+  }
+  if (newPassword !== confirmPassword) {
+    return {
+      success: false,
+      message: "Konfirmasi kata sandi baru tidak cocok.",
+      timestamp: Date.now(),
+    };
+  }
+
+  const currentSession = await getSession();
+  if (!currentSession) {
+    return {
+      success: false,
+      message: "Sesi tidak ditemukan. Silakan login kembali.",
+      timestamp: Date.now(),
+    };
+  }
+
+  const result = await changeUserPasswordOnBackend(
+    currentPassword,
+    newPassword,
+  );
+  return { ...result, timestamp: Date.now() };
 }
