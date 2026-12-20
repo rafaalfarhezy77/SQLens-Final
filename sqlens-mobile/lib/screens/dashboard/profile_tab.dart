@@ -5,6 +5,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/widgets/brutalist_card.dart';
 import '../../providers/ai_tutor_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/classroom_provider.dart';
 import '../../providers/history_provider.dart';
 import '../../providers/learning_provider.dart';
 import '../../providers/navigation_provider.dart';
@@ -643,6 +644,7 @@ class ProfileTab extends StatelessWidget {
                           context.read<PlaygroundProvider>().resetState();
                           context.read<HistoryProvider>().resetState();
                           context.read<LearningProvider>().resetState();
+                          context.read<ClassroomProvider>().resetState();
                           context.read<NavigationProvider>().reset();
                           context.read<AiTutorProvider>().resetOnLogout();
                           auth.logout();

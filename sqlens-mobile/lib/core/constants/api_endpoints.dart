@@ -29,6 +29,15 @@ class ApiEndpoints {
   static String get lecturerSharedUploadSql => '$baseUrl/lecturer/shared-datasets/upload-sql';
   static String lecturerSharedDelete(String id) => '$baseUrl/lecturer/shared-datasets/$id';
 
+  // Classrooms (Google Classroom-style classes)
+  static String get classrooms => '$baseUrl/classrooms';
+  static String get joinClassroom => '$baseUrl/classrooms/join';
+  static String classroomDetail(String id) => '$baseUrl/classrooms/$id';
+  static String classroomResetCode(String id) => '$baseUrl/classrooms/$id/reset-code';
+  static String classroomLeave(String id) => '$baseUrl/classrooms/$id/leave';
+  static String classroomRemoveMember(String id, String memberUserId) =>
+      '$baseUrl/classrooms/$id/members/$memberUserId';
+
   // Custom User Dataset
   static String get customDataset => '$baseUrl/datasets/custom';
   static String get customDatasetUploadCsv => '$baseUrl/datasets/custom/upload-csv';

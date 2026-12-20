@@ -128,8 +128,15 @@ class ApiClient {
     int? statusCode,
     String? code,
   }) {
+    if (code == 'ALREADY_MEMBER') {
+      return 'Anda sudah tergabung di kelas ini.';
+    }
+
+    if (code == 'CLASSROOM_NOT_FOUND') {
+      return 'Kode kelas tidak ditemukan. Periksa kembali kode dari dosen Anda.';
+    }
+
     if (code == 'EMAIL_ALREADY_REGISTERED' ||
-        statusCode == 409 ||
         rawMessage.toLowerCase().contains('email sudah terdaftar')) {
       return 'Email sudah terdaftar. Silakan login atau daftarkan akun lain.';
     }

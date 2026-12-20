@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../providers/classroom_provider.dart';
 import '../../providers/history_provider.dart';
 import '../../providers/learning_provider.dart';
 import '../../providers/navigation_provider.dart';
@@ -26,6 +27,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       context.read<PlaygroundProvider>().initWorkspaceData();
       context.read<HistoryProvider>().fetchHistory();
       context.read<LearningProvider>().fetchLearningData();
+      context.read<ClassroomProvider>().fetchClassrooms();
     });
   }
 

@@ -110,6 +110,7 @@ class AuthProvider extends ChangeNotifier {
     required String name,
     required String email,
     required String password,
+    String role = 'mahasiswa',
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -122,6 +123,7 @@ class AuthProvider extends ChangeNotifier {
           'name': name.trim(),
           'email': email.trim(),
           'password': password,
+          'role': role,
         },
       );
 

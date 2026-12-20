@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/brutalist_card.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/classroom_provider.dart';
 import '../../providers/history_provider.dart';
 import '../../providers/learning_provider.dart';
+import '../classrooms/classrooms_screen.dart';
 import '../learning/learning_materials_screen.dart';
 
 class HomeTab extends StatelessWidget {
@@ -17,6 +19,7 @@ class HomeTab extends StatelessWidget {
       context.read<AuthProvider>().initSession(),
       context.read<HistoryProvider>().fetchHistory(),
       context.read<LearningProvider>().fetchLearningData(),
+      context.read<ClassroomProvider>().fetchClassrooms(),
     ]);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -32,6 +35,7 @@ class HomeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final learning = context.watch<LearningProvider>();
+    final classroomProvider = context.watch<ClassroomProvider>();
     final user = auth.user;
     final progressValue =
         learning.totalCount == 0 ? 0.0 : learning.completedCount / learning.totalCount;
@@ -122,6 +126,61 @@ class HomeTab extends StatelessWidget {
                     icon: const Icon(Icons.code, size: 16),
                     onPressed: () => onNavigateToTab(1), // Go to Playground
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Classrooms Quick Access Card
+            BrutalistCard(
+              backgroundColor: AppColors.cardWhite,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ClassroomsScreen(
+                      onOpenPlayground: () => onNavigateToTab(1),
+                    ),
+                  ),
+                );
+              },
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryYellow,
+                      border: Border.all(color: AppColors.borderBlack, width: 2),
+                    ),
+                    child: const Icon(Icons.groups_outlined, size: 22, color: AppColors.borderBlack),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'KELAS SAYA',
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 0.4),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          classroomProvider.classrooms.isEmpty
+                              ? (user?.role == 'dosen'
+                                  ? 'Buat kelas & bagikan kode ke mahasiswa.'
+                                  : 'Gabung kelas menggunakan kode dari dosen.')
+                              : '${classroomProvider.classrooms.length} kelas aktif',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textMuted,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.borderBlack),
                 ],
               ),
             ),

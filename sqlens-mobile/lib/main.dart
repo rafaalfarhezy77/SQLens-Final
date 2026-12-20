@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'core/constants/app_colors.dart';
 import 'providers/ai_tutor_provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/classroom_provider.dart';
 import 'providers/history_provider.dart';
 import 'providers/learning_provider.dart';
 import 'providers/navigation_provider.dart';
@@ -29,6 +30,7 @@ class SqlensApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => HistoryProvider()),
         ChangeNotifierProvider(create: (_) => AiTutorProvider()),
         ChangeNotifierProvider(create: (_) => LearningProvider()),
+        ChangeNotifierProvider(create: (_) => ClassroomProvider()),
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
       ],
       child: MaterialApp(

@@ -6,6 +6,7 @@ class LearningMaterialModel {
   final String content;
   final String sampleSql;
   final String status;
+  final String? classroomId;
 
   LearningMaterialModel({
     required this.id,
@@ -15,6 +16,7 @@ class LearningMaterialModel {
     required this.content,
     required this.sampleSql,
     required this.status,
+    this.classroomId,
   });
 
   factory LearningMaterialModel.fromJson(Map<String, dynamic> json) {
@@ -28,6 +30,8 @@ class LearningMaterialModel {
           json['sample_sql']?.toString() ??
           'SELECT * FROM students;',
       status: json['status']?.toString() ?? 'published',
+      classroomId: json['classroomId']?.toString() ??
+          json['classroom_id']?.toString(),
     );
   }
 }

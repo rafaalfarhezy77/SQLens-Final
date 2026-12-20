@@ -16,6 +16,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  String _selectedRole = 'mahasiswa';
 
   @override
   void dispose() {
@@ -53,7 +54,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'REGISTRASI MAHASISWA',
+          'REGISTRASI AKUN',
           style: TextStyle(
             fontWeight: FontWeight.w900,
             fontSize: 16,
@@ -118,7 +119,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Daftar akun mahasiswa untuk mulai belajar SQL dan mengakses fitur interaktif.',
+                'Pilih peran Mahasiswa atau Dosen untuk mulai belajar dan mengelola kelas SQL.',
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted),
               ),
               const SizedBox(height: 20),
@@ -209,6 +210,92 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 16),
 
+              // Role Selector
+              const Text(
+                'PERAN AKUN',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => setState(() => _selectedRole = 'mahasiswa'),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        decoration: BoxDecoration(
+                          color: _selectedRole == 'mahasiswa'
+                              ? AppColors.primaryYellow
+                              : AppColors.backgroundLight,
+                          border: Border.all(
+                            color: AppColors.borderBlack,
+                            width: _selectedRole == 'mahasiswa' ? 2.5 : 2,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'MAHASISWA',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 12,
+                              color: AppColors.borderBlack,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => setState(() => _selectedRole = 'dosen'),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        decoration: BoxDecoration(
+                          color: _selectedRole == 'dosen'
+                              ? AppColors.primaryYellow
+                              : AppColors.backgroundLight,
+                          border: Border.all(
+                            color: AppColors.borderBlack,
+                            width: _selectedRole == 'dosen' ? 2.5 : 2,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'DOSEN',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 12,
+                              color: AppColors.borderBlack,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_selectedRole == 'dosen') ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF8CC),
+                    border: Border.all(color: AppColors.borderBlack, width: 1.5),
+                  ),
+                  child: const Text(
+                    'Akun Dosen dapat langsung membuat kelas dan membagikan kode kelas ke mahasiswa.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.borderBlack,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+
               // Password
               const Text(
                 'PASSWORD',
@@ -291,6 +378,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       name: name,
                       email: email,
                       password: password,
+                      role: _selectedRole,
                     );
 
                     if (success && mounted) {

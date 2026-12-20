@@ -50,6 +50,8 @@ class SharedDatasetModel {
   final String description;
   final String schemaName;
   final List<String> tableNames;
+  final String? classroomId;
+  final String? classroomName;
   final String createdByName;
   final String createdAt;
 
@@ -59,6 +61,8 @@ class SharedDatasetModel {
     required this.description,
     required this.schemaName,
     required this.tableNames,
+    this.classroomId,
+    this.classroomName,
     required this.createdByName,
     required this.createdAt,
   });
@@ -71,6 +75,10 @@ class SharedDatasetModel {
       description: json['description'] as String? ?? '',
       schemaName: json['schemaName'] as String? ?? '',
       tableNames: rawTables.map((t) => t.toString()).toList(),
+      classroomId: json['classroomId']?.toString() ??
+          json['classroom_id']?.toString(),
+      classroomName: json['classroomName']?.toString() ??
+          json['classroom_name']?.toString(),
       createdByName: json['createdByName'] as String? ?? 'Dosen',
       createdAt: json['createdAt'] as String? ?? '',
     );
@@ -84,6 +92,8 @@ class SharedDatasetDetailModel {
   final String schemaName;
   final List<String> tableNames;
   final List<DatasetTableModel> tables;
+  final String? classroomId;
+  final String? classroomName;
   final String createdByName;
   final String createdAt;
 
@@ -94,6 +104,8 @@ class SharedDatasetDetailModel {
     required this.schemaName,
     required this.tableNames,
     required this.tables,
+    this.classroomId,
+    this.classroomName,
     required this.createdByName,
     required this.createdAt,
   });
@@ -111,6 +123,10 @@ class SharedDatasetDetailModel {
       tables: rawTableDetails
           .map((t) => DatasetTableModel.fromJson(Map<String, dynamic>.from(t as Map)))
           .toList(),
+      classroomId: json['classroomId']?.toString() ??
+          json['classroom_id']?.toString(),
+      classroomName: json['classroomName']?.toString() ??
+          json['classroom_name']?.toString(),
       createdByName: json['createdByName'] as String? ?? 'Dosen',
       createdAt: json['createdAt'] as String? ?? '',
     );
