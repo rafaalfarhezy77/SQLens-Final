@@ -53,16 +53,22 @@ class TableSchemaBottomSheet extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.table_chart_outlined, size: 18, color: AppColors.borderBlack),
-                      const SizedBox(width: 8),
-                      Text(
-                        'SKEMA TABEL: ${playground.currentActiveTitle.toUpperCase()}',
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 0.5),
-                      ),
-                    ],
+                  Expanded(
+                    child: Row(
+                      children: [
+                        const Icon(Icons.table_chart_outlined, size: 18, color: AppColors.borderBlack),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'SKEMA TABEL: ${playground.currentActiveTitle.toUpperCase()}',
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 0.5),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
                     child: const Icon(Icons.close, size: 20, color: AppColors.borderBlack),

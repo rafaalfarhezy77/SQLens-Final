@@ -267,6 +267,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       );
                       return;
                     }
+                    if (name.length < 2) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Nama lengkap minimal 2 karakter.')),
+                      );
+                      return;
+                    }
+                    if (!email.contains('@') || email.startsWith('@') || email.endsWith('@')) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Format email tidak valid.')),
+                      );
+                      return;
+                    }
+                    if (password.length < 6) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Password minimal 6 karakter.')),
+                      );
+                      return;
+                    }
 
                     final navigator = Navigator.of(context);
                     final success = await auth.register(

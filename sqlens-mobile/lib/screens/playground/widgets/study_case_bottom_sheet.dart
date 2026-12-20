@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/ai_selectable_area.dart';
 import '../../../core/widgets/brutalist_card.dart';
 import '../../../providers/playground_provider.dart';
 
@@ -63,17 +64,45 @@ class _StudyCaseBottomSheetState extends State<StudyCaseBottomSheet> {
 
             // Scrollable Content
             Expanded(
-              child: ListView(
-                controller: scrollController,
-                padding: const EdgeInsets.all(16),
-                children: [
+              child: AiSelectableArea(
+                sourceLabel: 'Studi Kasus',
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(16),
+                  children: [
                   // 1. Selector Chips (Akademik, E-Commerce, Perpustakaan, Shared, Custom)
                   const Text(
                     'STUDI KASUS BAWAAN',
                     style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: AppColors.textMuted),
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
+                  if (playground.isLoadingData && playground.studyCases.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Center(
+                        child: CircularProgressIndicator(color: AppColors.borderBlack),
+                      ),
+                    )
+                  else if (playground.studyCases.isEmpty)
+                    BrutalistCard(
+                      backgroundColor: AppColors.backgroundLight,
+                      child: Column(
+                        children: [
+                          const Text(
+                            'Daftar studi kasus belum termuat.',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 8),
+                          BrutalistButton(
+                            text: 'MUAT ULANG',
+                            icon: const Icon(Icons.refresh, size: 16, color: AppColors.borderBlack),
+                            onPressed: () => playground.initWorkspaceData(),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: playground.studyCases.map((cs) {
@@ -164,7 +193,7 @@ class _StudyCaseBottomSheetState extends State<StudyCaseBottomSheet> {
                   const SizedBox(height: 12),
 
                   // 3. Active Case Study Details & Challenges
-                  if (activeCase != null && playground.activeSharedId == null) ...[
+                  if (activeCase != null && playground.activeSharedId == null && !playground.isCustomMode) ...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -241,6 +270,31 @@ class _StudyCaseBottomSheetState extends State<StudyCaseBottomSheet> {
                                         style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
                                       ),
                                     ),
+                                    if (playground.isChallengeSolved(c.id)) ...[
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        margin: const EdgeInsets.only(right: 6),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.successGreenLight,
+                                          border: Border.all(color: AppColors.successGreen, width: 1),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.check, size: 11, color: AppColors.successGreenDark),
+                                            SizedBox(width: 2),
+                                            Text(
+                                              'SELESAI',
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w900,
+                                                color: AppColors.successGreenDark,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                       color: AppColors.primaryYellow,
@@ -305,7 +359,7 @@ class _StudyCaseBottomSheetState extends State<StudyCaseBottomSheet> {
                                       icon: const Icon(Icons.code, size: 14),
                                       label: const Text('Kerjakan Soal', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                                       onPressed: () {
-                                        playground.setQuery(c.starterQuery);
+                                        playground.startChallenge(c);
                                         Navigator.pop(context);
                                       },
                                     ),
@@ -364,6 +418,7 @@ class _StudyCaseBottomSheetState extends State<StudyCaseBottomSheet> {
                     ],
                   ],
                 ],
+              ),
               ),
             ),
           ],

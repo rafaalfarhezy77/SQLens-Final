@@ -115,12 +115,31 @@ class _LoginScreenState extends State<LoginScreen> {
               side: const BorderSide(color: AppColors.borderBlack, width: 2),
               shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
             ),
-            onPressed: () {
-              context.read<AuthProvider>().setCustomBaseUrl(urlController.text);
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Server disetel ke: ${urlController.text}')),
-              );
+            onPressed: () async {
+              final rawUrl = urlController.text.trim();
+              final messenger = ScaffoldMessenger.of(context);
+              final navigator = Navigator.of(ctx);
+              try {
+                await context.read<AuthProvider>().setCustomBaseUrl(rawUrl);
+                navigator.pop();
+                messenger.showSnackBar(
+                  SnackBar(content: Text('Server disetel ke: ${ApiEndpoints.baseUrl}')),
+                );
+              } on ArgumentError catch (e) {
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(e.message?.toString() ?? 'URL server tidak valid.'),
+                    backgroundColor: AppColors.errorRed,
+                  ),
+                );
+              } catch (_) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Gagal menyimpan URL server.'),
+                    backgroundColor: AppColors.errorRed,
+                  ),
+                );
+              }
             },
             child: const Text('Simpan', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
@@ -413,6 +432,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 GestureDetector(
                   onTap: () {
+                    context.read<AuthProvider>().clearError();
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const RegisterScreen()),

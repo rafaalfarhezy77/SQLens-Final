@@ -52,4 +52,11 @@ class HistoryProvider extends ChangeNotifier {
       notifyListeners();
     } catch (_) {}
   }
+
+  void resetState() {
+    _items = [];
+    _errorMessage = null;
+    _isLoading = false;
+    notifyListeners();
+  }
 }

@@ -61,6 +61,10 @@ class QueryStepModel {
   final int rowsAfterCount;
   final List<QueryStepRowModel> rowEvaluations;
   final JoinDetailsModel? joinDetails;
+  final String? nodeId;
+  final String? nodeType;
+  final List<String>? parentIds;
+  final String? operationExpression;
 
   QueryStepModel({
     required this.stepNumber,
@@ -73,10 +77,15 @@ class QueryStepModel {
     required this.rowsAfterCount,
     required this.rowEvaluations,
     this.joinDetails,
+    this.nodeId,
+    this.nodeType,
+    this.parentIds,
+    this.operationExpression,
   });
 
   factory QueryStepModel.fromJson(Map<String, dynamic> json) {
     final rowsRaw = json['rowEvaluations'] as List? ?? [];
+    final parentIdsRaw = json['parentIds'] as List?;
     return QueryStepModel(
       stepNumber: json['stepNumber'] is int ? json['stepNumber'] as int : int.tryParse(json['stepNumber'].toString()) ?? 1,
       clause: json['clause']?.toString() ?? '',
@@ -88,6 +97,10 @@ class QueryStepModel {
       rowsAfterCount: json['rowsAfterCount'] is int ? json['rowsAfterCount'] as int : 0,
       rowEvaluations: rowsRaw.map((r) => QueryStepRowModel.fromJson(Map<String, dynamic>.from(r as Map))).toList(),
       joinDetails: json['joinDetails'] != null ? JoinDetailsModel.fromJson(Map<String, dynamic>.from(json['joinDetails'] as Map)) : null,
+      nodeId: json['nodeId']?.toString(),
+      nodeType: json['nodeType']?.toString(),
+      parentIds: parentIdsRaw?.map((e) => e.toString()).toList(),
+      operationExpression: json['operationExpression']?.toString(),
     );
   }
 }

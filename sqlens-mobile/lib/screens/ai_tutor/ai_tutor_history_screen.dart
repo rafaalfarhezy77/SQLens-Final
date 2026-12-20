@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/brutalist_card.dart';
 import '../../providers/ai_tutor_provider.dart';
+import 'widgets/formatted_tutor_text.dart';
 
 class AiTutorHistoryScreen extends StatelessWidget {
   const AiTutorHistoryScreen({super.key});
@@ -126,9 +127,11 @@ class AiTutorHistoryScreen extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 8),
-                            Text(
-                              res?.explanation ?? '',
-                              style: const TextStyle(fontSize: 13, height: 1.4),
+                            FormattedTutorText(
+                              text: res?.explanation ?? '',
+                              fontSize: 13.5,
+                              height: 1.45,
+                              textColor: AppColors.textMain,
                             ),
                             if (res?.hint != null && res!.hint.isNotEmpty) ...[
                               const SizedBox(height: 8),
@@ -144,9 +147,11 @@ class AiTutorHistoryScreen extends StatelessWidget {
                                     const Icon(Icons.lightbulb_outline, size: 16, color: AppColors.successGreenDark),
                                     const SizedBox(width: 6),
                                     Expanded(
-                                      child: Text(
-                                        'Petunjuk: ${res.hint}',
-                                        style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+                                      child: FormattedTutorText(
+                                        text: res.hint,
+                                        fontSize: 12.5,
+                                        height: 1.4,
+                                        textColor: AppColors.successGreenDark,
                                       ),
                                     ),
                                   ],

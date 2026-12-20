@@ -5,6 +5,7 @@ class QueryHistoryItemModel {
   final String executedAt;
   final double? executionTimeMs;
   final int? rowCount;
+  final String? errorMessage;
 
   QueryHistoryItemModel({
     required this.id,
@@ -13,6 +14,7 @@ class QueryHistoryItemModel {
     required this.executedAt,
     this.executionTimeMs,
     this.rowCount,
+    this.errorMessage,
   });
 
   factory QueryHistoryItemModel.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,7 @@ class QueryHistoryItemModel {
       executedAt: json['executedAt']?.toString() ?? '',
       executionTimeMs: (json['executionTimeMs'] as num?)?.toDouble(),
       rowCount: json['rowCount'] as int?,
+      errorMessage: json['errorMessage']?.toString(),
     );
   }
 }

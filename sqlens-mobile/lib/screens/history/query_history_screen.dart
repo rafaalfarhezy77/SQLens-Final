@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/widgets/ai_selectable_area.dart';
 import '../../core/widgets/brutalist_card.dart';
 import '../../providers/history_provider.dart';
 import '../../providers/playground_provider.dart';
 
 class QueryHistoryScreen extends StatefulWidget {
-  const QueryHistoryScreen({super.key});
+  final ValueChanged<int>? onNavigateToTab;
+
+  const QueryHistoryScreen({super.key, this.onNavigateToTab});
 
   @override
   State<QueryHistoryScreen> createState() => _QueryHistoryScreenState();
@@ -19,6 +23,12 @@ class _QueryHistoryScreenState extends State<QueryHistoryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<HistoryProvider>().fetchHistory();
     });
+  }
+
+  String _formatExecutedAt(String raw) {
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return raw;
+    return DateFormat('dd MMM yyyy, HH:mm').format(parsed.toLocal());
   }
 
   @override
@@ -84,6 +94,45 @@ class _QueryHistoryScreenState extends State<QueryHistoryScreen> {
             ? const Center(
                 child: CircularProgressIndicator(color: AppColors.borderBlack),
               )
+            : history.errorMessage != null && history.items.isEmpty
+                ? SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.7,
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24.0),
+                          child: BrutalistCard(
+                            backgroundColor: AppColors.errorRedLight,
+                            borderColor: AppColors.errorRed,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.cloud_off_outlined, size: 44, color: AppColors.errorRed),
+                                const SizedBox(height: 12),
+                                const Text(
+                                  'GAGAL MEMUAT RIWAYAT',
+                                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AppColors.errorRed),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  history.errorMessage!,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(fontSize: 13, color: AppColors.errorRed),
+                                ),
+                                const SizedBox(height: 14),
+                                BrutalistButton(
+                                  text: 'COBA LAGI',
+                                  icon: const Icon(Icons.refresh, size: 16, color: AppColors.borderBlack),
+                                  onPressed: () => history.fetchHistory(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
             : history.items.isEmpty
                 ? SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -115,12 +164,14 @@ class _QueryHistoryScreenState extends State<QueryHistoryScreen> {
                       ),
                     ),
                   )
-                : ListView.separated(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    itemCount: history.items.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
+                : AiSelectableArea(
+                    sourceLabel: 'Riwayat Query',
+                    child: ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      itemCount: history.items.length,
+                      separatorBuilder: (context, index) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
                     final item = history.items[index];
                     final isSuccess = item.status.toLowerCase() == 'success';
 
@@ -150,24 +201,36 @@ class _QueryHistoryScreenState extends State<QueryHistoryScreen> {
                                   ),
                                 ),
                               ),
-                              Row(
-                                children: [
-                                  if (item.executionTimeMs != null)
-                                    Text(
-                                      '${item.executionTimeMs!.toStringAsFixed(1)} ms',
-                                      style: const TextStyle(
-                                        fontFamily: 'monospace',
-                                        fontSize: 11,
-                                        color: AppColors.textMuted,
+                                Row(
+                                  children: [
+                                    if (isSuccess && item.rowCount != null) ...[
+                                      Text(
+                                        '${item.rowCount} baris',
+                                        style: const TextStyle(
+                                          fontFamily: 'monospace',
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.successGreenDark,
+                                        ),
                                       ),
+                                      const SizedBox(width: 8),
+                                    ],
+                                    if (item.executionTimeMs != null)
+                                      Text(
+                                        '${item.executionTimeMs!.toStringAsFixed(1)} ms',
+                                        style: const TextStyle(
+                                          fontFamily: 'monospace',
+                                          fontSize: 11,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ),
+                                    const SizedBox(width: 8),
+                                    GestureDetector(
+                                      onTap: () => history.deleteItem(item.id),
+                                      child: const Icon(Icons.close, size: 16, color: AppColors.textMuted),
                                     ),
-                                  const SizedBox(width: 8),
-                                  GestureDetector(
-                                    onTap: () => history.deleteItem(item.id),
-                                    child: const Icon(Icons.close, size: 16, color: AppColors.textMuted),
-                                  ),
-                                ],
-                              ),
+                                  ],
+                                ),
                             ],
                           ),
                           const SizedBox(height: 8),
@@ -185,22 +248,43 @@ class _QueryHistoryScreenState extends State<QueryHistoryScreen> {
                               ),
                             ),
                           ),
+                          if (!isSuccess && item.errorMessage != null && item.errorMessage!.trim().isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.errorRedLight,
+                                border: Border.all(color: AppColors.errorRed, width: 1),
+                              ),
+                              child: Text(
+                                item.errorMessage!,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppColors.errorRed,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 8),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                item.executedAt.contains('T')
-                                    ? item.executedAt.split('T')[0]
-                                    : item.executedAt,
+                                _formatExecutedAt(item.executedAt),
                                 style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                               ),
                               GestureDetector(
                                 onTap: () {
                                   playground.setQuery(item.query);
-                                  playground.setActiveTab(0);
+                                  playground.setActiveTab(1);
+                                  widget.onNavigateToTab?.call(1);
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Query disalin ke SQL Playground!')),
+                                    const SnackBar(
+                                      content: Text('Query dimuat di SQL Playground!'),
+                                      duration: Duration(seconds: 1),
+                                    ),
                                   );
                                 },
                                 child: Container(
@@ -221,6 +305,7 @@ class _QueryHistoryScreenState extends State<QueryHistoryScreen> {
                       ),
                     );
                   },
+                ),
                 ),
       ),
     );

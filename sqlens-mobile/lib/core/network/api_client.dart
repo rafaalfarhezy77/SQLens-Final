@@ -5,6 +5,7 @@ import '../storage/token_storage.dart';
 import 'api_exception.dart';
 
 class ApiClient {
+  static VoidCallback? onUnauthorized;
   late final Dio _dio;
 
   ApiClient() {
@@ -36,28 +37,34 @@ class ApiClient {
           ApiEndpoints.baseUrl = effectiveBaseUrl;
           options.baseUrl = effectiveBaseUrl;
 
-          // If path starts with an absolute http/https URL, ensure host/port matches effectiveBaseUrl
+          // If path starts with an absolute http/https URL, ensure scheme/host/port matches effectiveBaseUrl
           if (options.path.startsWith('http://') || options.path.startsWith('https://')) {
             final uri = Uri.parse(options.path);
             final baseUri = Uri.parse(effectiveBaseUrl);
-            options.path = uri.replace(
+            options.path = Uri(
               scheme: baseUri.scheme,
               host: baseUri.host,
               port: baseUri.hasPort ? baseUri.port : null,
+              path: uri.path,
+              query: uri.hasQuery ? uri.query : null,
             ).toString();
           }
 
-          // Attach Bearer Token only over HTTPS (or local debug builds)
-          if (effectiveBaseUrl.startsWith('https://') || kDebugMode) {
-            final token = await TokenStorage.getToken();
-            if (token != null && token.isNotEmpty) {
-              options.headers['Authorization'] = 'Bearer $token';
-            }
+          // Attach Bearer Token when available (supports HTTPS cloud & local/LAN HTTP servers)
+          final token = await TokenStorage.getToken();
+          if (token != null && token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $token';
           }
           return handler.next(options);
         },
         onError: (DioException e, handler) {
           final res = e.response;
+          final requestPath = e.requestOptions.path;
+          final isAuthEndpoint = requestPath.contains('/auth/login') || requestPath.contains('/auth/register');
+          if (res?.statusCode == 401 && !isAuthEndpoint) {
+            onUnauthorized?.call();
+          }
+
           if (res != null && res.data is Map<String, dynamic>) {
             final data = res.data as Map<String, dynamic>;
             final errorObj = data['error'] is Map<String, dynamic> ? data['error'] : data;
@@ -153,33 +160,15 @@ class ApiClient {
     final lower = rawMessage.toLowerCase();
     const sensitiveTerms = [
       'traceback',
-      'exception',
       'psycopg',
       'sqlalchemy',
-      'pgcode',
-      'syntax error at',
-      'column "',
-      'table "',
-      'relation "',
       'password_hash',
       'hashed_password',
       'secret_key',
-      'secret',
-      'token',
-      'hash',
-      'socket',
-      'errno',
-      'os error',
       'file "',
-      'line ',
       'nullpointer',
       'stacktrace',
       'database_url',
-      'select ',
-      'insert into',
-      'update ',
-      'delete from',
-      'host lookup',
     ];
 
     for (final term in sensitiveTerms) {

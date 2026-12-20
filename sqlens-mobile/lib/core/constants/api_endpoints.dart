@@ -7,6 +7,7 @@ class ApiEndpoints {
   static String get login => '$baseUrl/auth/login';
   static String get register => '$baseUrl/auth/register';
   static String get profile => '$baseUrl/auth/profile';
+  static String get changePassword => '$baseUrl/auth/change-password';
 
   // Query Execution & History
   static String get queryExecutions => '$baseUrl/query-executions';
@@ -18,6 +19,8 @@ class ApiEndpoints {
   // Study Cases (Multi-case real world datasets)
   static String get studyCases => '$baseUrl/study-cases';
   static String studyCaseDetail(String caseId) => '$baseUrl/study-cases/$caseId';
+  static String studyCaseChallengeVerify(String caseId, String challengeId) =>
+      '$baseUrl/study-cases/$caseId/challenges/$challengeId/verify';
 
   // Shared Datasets (Lecturer shared class datasets)
   static String get sharedDatasets => '$baseUrl/shared-datasets';
@@ -35,4 +38,7 @@ class ApiEndpoints {
   // Educational Data & Materials
   static String get educationalDatasets => '$baseUrl/datasets/educational';
   static String get materials => '$baseUrl/materials';
+  static String get learningProgress => '$baseUrl/learning/progress';
+  static String learningModuleProgress(String moduleId) =>
+      '$baseUrl/learning/progress/$moduleId';
 }

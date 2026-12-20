@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../providers/history_provider.dart';
+import '../../providers/learning_provider.dart';
+import '../../providers/navigation_provider.dart';
+import '../../providers/playground_provider.dart';
 import '../ai_tutor/ai_tutor_screen.dart';
 import '../history/query_history_screen.dart';
 import '../playground/playground_screen.dart';
@@ -14,27 +19,37 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _currentIndex = 0;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<PlaygroundProvider>().initWorkspaceData();
+      context.read<HistoryProvider>().fetchHistory();
+      context.read<LearningProvider>().fetchLearningData();
+    });
+  }
 
   void _onTabTapped(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
+    context.read<NavigationProvider>().setTab(index);
+    if (index == 3) {
+      context.read<HistoryProvider>().fetchHistory();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final currentIndex = context.watch<NavigationProvider>().currentIndex;
     final List<Widget> screens = [
       HomeTab(onNavigateToTab: _onTabTapped),
       const PlaygroundScreen(),
       const AiTutorScreen(),
-      const QueryHistoryScreen(),
+      QueryHistoryScreen(onNavigateToTab: _onTabTapped),
       const ProfileTab(),
     ];
 
     return Scaffold(
       body: IndexedStack(
-        index: _currentIndex,
+        index: currentIndex,
         children: screens,
       ),
       bottomNavigationBar: Container(
@@ -45,7 +60,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           color: AppColors.cardWhite,
         ),
         child: BottomNavigationBar(
-          currentIndex: _currentIndex,
+          currentIndex: currentIndex,
           onTap: _onTabTapped,
           type: BottomNavigationBarType.fixed,
           backgroundColor: AppColors.cardWhite,

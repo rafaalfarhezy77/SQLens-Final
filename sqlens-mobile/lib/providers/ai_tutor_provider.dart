@@ -104,17 +104,24 @@ class AiTutorProvider extends ChangeNotifier {
     _messages.clear();
     _messages.add(
       AiChatMessage(
-        question: 'Halo! Saya SQLens Tutor. Tanyakan konsep SQL, analisis filter klausa WHERE, atau cara kerja JOIN tanpa spoiler jawaban langsung.',
+        question: 'Halo! Saya SQLens Tutor.',
         isUser: false,
         timestamp: DateTime.now(),
         response: AiTutorResponseModel(
-          explanation: 'SQLens Tutor membantu Anda memahami bagaimana DBMS memproses data langkah demi langkah.',
-          hint: 'Gunakan pertanyaan seperti "Mengapa baris ini dieliminasi?" atau "Bagaimana cara kerja INNER JOIN?".',
-          sqlConcept: 'Socratic Query Tutor',
-          reasoning: ['Membimbing penalaran alur data tanpa merusak tantangan belajar.'],
+          explanation: 'Tanyakan konsep SQL, WHERE, atau JOIN. Saya jawab singkat & langsung ke inti.',
+          hint: 'Contoh: "Kapan pakai HAVING dibanding WHERE?"',
+          sqlConcept: 'SQLens Tutor',
+          reasoning: const [],
         ),
       ),
     );
+  }
+
+  void resetOnLogout() {
+    _isLoading = false;
+    _errorMessage = null;
+    _initDefaultMessage();
+    notifyListeners();
   }
 
   Future<void> loadHistorySessions() async {
@@ -189,6 +196,22 @@ class AiTutorProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> retryMessage(
+    AiChatMessage errorMsg, {
+    String? query,
+    String? context,
+  }) async {
+    final cleanPrompt = errorMsg.question.trim();
+    if (cleanPrompt.length < 3) return;
+    _messages.remove(errorMsg);
+    await _sendQuestion(
+      cleanPrompt: cleanPrompt,
+      query: query,
+      context: context,
+      appendUserBubble: false,
+    );
+  }
+
   Future<void> askQuestion({
     required String prompt,
     String? query,
@@ -196,17 +219,42 @@ class AiTutorProvider extends ChangeNotifier {
   }) async {
     final cleanPrompt = prompt.trim();
     if (cleanPrompt.isEmpty) return;
+    if (cleanPrompt.length < 3) {
+      _errorMessage = 'Pertanyaan minimal 3 karakter.';
+      notifyListeners();
+      return;
+    }
 
-    final cleanQuery = (query != null && query.trim().isNotEmpty) ? query.trim() : null;
-
-    _messages.add(
-      AiChatMessage(
-        question: cleanPrompt,
-        attachedQuery: cleanQuery,
-        isUser: true,
-        timestamp: DateTime.now(),
-      ),
+    await _sendQuestion(
+      cleanPrompt: cleanPrompt,
+      query: query,
+      context: context,
+      appendUserBubble: true,
     );
+  }
+
+  Future<void> _sendQuestion({
+    required String cleanPrompt,
+    String? query,
+    String? context,
+    required bool appendUserBubble,
+  }) async {
+    final cleanQuery = (query != null && query.trim().isNotEmpty) ? query.trim() : null;
+    final rawContext = (context != null && context.trim().isNotEmpty) ? context.trim() : null;
+    final cleanContext = (rawContext != null && rawContext.length > 100)
+        ? rawContext.substring(0, 100)
+        : rawContext;
+
+    if (appendUserBubble) {
+      _messages.add(
+        AiChatMessage(
+          question: cleanPrompt,
+          attachedQuery: cleanQuery,
+          isUser: true,
+          timestamp: DateTime.now(),
+        ),
+      );
+    }
 
     _isLoading = true;
     _errorMessage = null;
@@ -219,7 +267,7 @@ class AiTutorProvider extends ChangeNotifier {
           'prompt': cleanPrompt,
           if (cleanQuery != null)
             'query': cleanQuery.length > 1000 ? cleanQuery.substring(0, 1000) : cleanQuery,
-          if (context != null && context.trim().isNotEmpty) 'context': context.trim(),
+          'context': ?cleanContext,
         },
       );
 

@@ -3,10 +3,306 @@ import 'package:provider/provider.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/brutalist_card.dart';
+import '../../providers/ai_tutor_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/history_provider.dart';
+import '../../providers/learning_provider.dart';
+import '../../providers/navigation_provider.dart';
+import '../../providers/playground_provider.dart';
 
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
+
+  void _showEditProfileDialog(BuildContext context, String currentName) {
+    final nameController = TextEditingController(text: currentName);
+    String? dialogError;
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.cardWhite,
+          shape: const RoundedRectangleBorder(
+            side: BorderSide(color: AppColors.borderBlack, width: 2),
+          ),
+          title: const Text(
+            'UBAH NAMA PROFIL',
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Masukkan nama lengkap baru Anda:',
+                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+              ),
+              const SizedBox(height: 10),
+              if (dialogError != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(8),
+                  margin: const EdgeInsets.only(bottom: 10),
+                  color: AppColors.errorRedLight,
+                  child: Text(
+                    dialogError!,
+                    style: const TextStyle(fontSize: 12, color: AppColors.errorRed, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+              TextField(
+                controller: nameController,
+                decoration: InputDecoration(
+                  hintText: 'Minimal 2 karakter',
+                  filled: true,
+                  fillColor: AppColors.backgroundLight,
+                  border: const OutlineInputBorder(
+                    borderSide: BorderSide(color: AppColors.borderBlack, width: 2),
+                    borderRadius: BorderRadius.zero,
+                  ),
+                  enabledBorder: const OutlineInputBorder(
+                    borderSide: BorderSide(color: AppColors.borderBlack, width: 2),
+                    borderRadius: BorderRadius.zero,
+                  ),
+                  focusedBorder: const OutlineInputBorder(
+                    borderSide: BorderSide(color: AppColors.borderBlack, width: 2.5),
+                    borderRadius: BorderRadius.zero,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSaving ? null : () => Navigator.pop(ctx),
+              child: const Text('Batal', style: TextStyle(color: AppColors.borderBlack)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryYellow,
+                foregroundColor: AppColors.borderBlack,
+                side: const BorderSide(color: AppColors.borderBlack, width: 2),
+                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+              ),
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final newName = nameController.text.trim();
+                      if (newName.length < 2) {
+                        setDialogState(() {
+                          dialogError = 'Nama lengkap minimal 2 karakter.';
+                        });
+                        return;
+                      }
+                      setDialogState(() {
+                        isSaving = true;
+                        dialogError = null;
+                      });
+                      final auth = context.read<AuthProvider>();
+                      final messenger = ScaffoldMessenger.of(context);
+                      final navigator = Navigator.of(ctx);
+                      final ok = await auth.updateProfileName(newName);
+                      if (ok) {
+                        navigator.pop();
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text('Nama profil berhasil diperbarui.'),
+                            backgroundColor: AppColors.successGreenDark,
+                          ),
+                        );
+                      } else {
+                        setDialogState(() {
+                          isSaving = false;
+                          dialogError = auth.errorMessage ?? 'Gagal memperbarui nama.';
+                        });
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.borderBlack),
+                    )
+                  : const Text('Simpan', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showChangePasswordDialog(BuildContext context) {
+    final currentController = TextEditingController();
+    final newController = TextEditingController();
+    final confirmController = TextEditingController();
+    bool obscureCurrent = true;
+    bool obscureNew = true;
+    bool obscureConfirm = true;
+    bool isSaving = false;
+    String? dialogError;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.cardWhite,
+          shape: const RoundedRectangleBorder(
+            side: BorderSide(color: AppColors.borderBlack, width: 2),
+          ),
+          title: const Text(
+            'GANTI PASSWORD',
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (dialogError != null) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(8),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    color: AppColors.errorRedLight,
+                    child: Text(
+                      dialogError!,
+                      style: const TextStyle(fontSize: 12, color: AppColors.errorRed, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+                const Text('Password Saat Ini', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                TextField(
+                  controller: currentController,
+                  obscureText: obscureCurrent,
+                  decoration: InputDecoration(
+                    hintText: 'Minimal 6 karakter',
+                    filled: true,
+                    fillColor: AppColors.backgroundLight,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    suffixIcon: IconButton(
+                      icon: Icon(obscureCurrent ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
+                      onPressed: () => setDialogState(() => obscureCurrent = !obscureCurrent),
+                    ),
+                    border: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.borderBlack, width: 2), borderRadius: BorderRadius.zero),
+                    enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.borderBlack, width: 2), borderRadius: BorderRadius.zero),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text('Password Baru', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                TextField(
+                  controller: newController,
+                  obscureText: obscureNew,
+                  decoration: InputDecoration(
+                    hintText: 'Minimal 8 karakter',
+                    filled: true,
+                    fillColor: AppColors.backgroundLight,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    suffixIcon: IconButton(
+                      icon: Icon(obscureNew ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
+                      onPressed: () => setDialogState(() => obscureNew = !obscureNew),
+                    ),
+                    border: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.borderBlack, width: 2), borderRadius: BorderRadius.zero),
+                    enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.borderBlack, width: 2), borderRadius: BorderRadius.zero),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text('Konfirmasi Password Baru', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                TextField(
+                  controller: confirmController,
+                  obscureText: obscureConfirm,
+                  decoration: InputDecoration(
+                    hintText: 'Ulangi password baru',
+                    filled: true,
+                    fillColor: AppColors.backgroundLight,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    suffixIcon: IconButton(
+                      icon: Icon(obscureConfirm ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
+                      onPressed: () => setDialogState(() => obscureConfirm = !obscureConfirm),
+                    ),
+                    border: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.borderBlack, width: 2), borderRadius: BorderRadius.zero),
+                    enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.borderBlack, width: 2), borderRadius: BorderRadius.zero),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSaving ? null : () => Navigator.pop(ctx),
+              child: const Text('Batal', style: TextStyle(color: AppColors.borderBlack)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryYellow,
+                foregroundColor: AppColors.borderBlack,
+                side: const BorderSide(color: AppColors.borderBlack, width: 2),
+                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+              ),
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final curr = currentController.text;
+                      final next = newController.text;
+                      final confirm = confirmController.text;
+
+                      if (curr.length < 6) {
+                        setDialogState(() => dialogError = 'Password saat ini minimal 6 karakter.');
+                        return;
+                      }
+                      if (next.length < 8) {
+                        setDialogState(() => dialogError = 'Password baru minimal 8 karakter.');
+                        return;
+                      }
+                      if (next != confirm) {
+                        setDialogState(() => dialogError = 'Konfirmasi password baru tidak cocok.');
+                        return;
+                      }
+
+                      setDialogState(() {
+                        isSaving = true;
+                        dialogError = null;
+                      });
+
+                      final auth = context.read<AuthProvider>();
+                      final messenger = ScaffoldMessenger.of(context);
+                      final navigator = Navigator.of(ctx);
+                      final message = await auth.changePassword(
+                        currentPassword: curr,
+                        newPassword: next,
+                      );
+                      if (message != null) {
+                        navigator.pop();
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(message),
+                            backgroundColor: AppColors.successGreenDark,
+                          ),
+                        );
+                      } else {
+                        setDialogState(() {
+                          isSaving = false;
+                          dialogError = auth.errorMessage ?? 'Gagal mengganti password.';
+                        });
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.borderBlack),
+                    )
+                  : const Text('Simpan', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   void _showServerSettingsDialog(BuildContext context) {
     final urlController = TextEditingController(text: ApiEndpoints.baseUrl);
@@ -98,12 +394,31 @@ class ProfileTab extends StatelessWidget {
               side: const BorderSide(color: AppColors.borderBlack, width: 2),
               shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
             ),
-            onPressed: () {
-              context.read<AuthProvider>().setCustomBaseUrl(urlController.text);
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Server disetel ke: ${urlController.text}')),
-              );
+            onPressed: () async {
+              final rawUrl = urlController.text.trim();
+              final messenger = ScaffoldMessenger.of(context);
+              final navigator = Navigator.of(ctx);
+              try {
+                await context.read<AuthProvider>().setCustomBaseUrl(rawUrl);
+                navigator.pop();
+                messenger.showSnackBar(
+                  SnackBar(content: Text('Server disetel ke: ${ApiEndpoints.baseUrl}')),
+                );
+              } on ArgumentError catch (e) {
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(e.message?.toString() ?? 'URL server tidak valid.'),
+                    backgroundColor: AppColors.errorRed,
+                  ),
+                );
+              } catch (_) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Gagal menyimpan URL server.'),
+                    backgroundColor: AppColors.errorRed,
+                  ),
+                );
+              }
             },
             child: const Text('Simpan', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
@@ -224,6 +539,47 @@ class ProfileTab extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
+            // Account Management Card
+            BrutalistCard(
+              backgroundColor: AppColors.cardWhite,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'KELOLA AKUN',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 0.5),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.borderBlack,
+                      side: const BorderSide(color: AppColors.borderBlack, width: 1.5),
+                      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                      alignment: Alignment.centerLeft,
+                    ),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('UBAH NAMA PROFIL', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                    onPressed: () => _showEditProfileDialog(context, user?.name ?? ''),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.borderBlack,
+                      side: const BorderSide(color: AppColors.borderBlack, width: 1.5),
+                      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                      alignment: Alignment.centerLeft,
+                    ),
+                    icon: const Icon(Icons.lock_outline, size: 18),
+                    label: const Text('GANTI PASSWORD', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                    onPressed: () => _showChangePasswordDialog(context),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
             // Server Connection Info
             BrutalistCard(
               backgroundColor: AppColors.cardWhite,
@@ -284,6 +640,11 @@ class ProfileTab extends StatelessWidget {
                       TextButton(
                         onPressed: () {
                           Navigator.pop(ctx);
+                          context.read<PlaygroundProvider>().resetState();
+                          context.read<HistoryProvider>().resetState();
+                          context.read<LearningProvider>().resetState();
+                          context.read<NavigationProvider>().reset();
+                          context.read<AiTutorProvider>().resetOnLogout();
                           auth.logout();
                         },
                         child: const Text('Keluar', style: TextStyle(color: AppColors.errorRed)),

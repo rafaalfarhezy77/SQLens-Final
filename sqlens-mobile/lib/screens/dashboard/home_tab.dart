@@ -4,6 +4,8 @@ import '../../core/constants/app_colors.dart';
 import '../../core/widgets/brutalist_card.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/history_provider.dart';
+import '../../providers/learning_provider.dart';
+import '../learning/learning_materials_screen.dart';
 
 class HomeTab extends StatelessWidget {
   final Function(int tabIndex) onNavigateToTab;
@@ -14,6 +16,7 @@ class HomeTab extends StatelessWidget {
     await Future.wait([
       context.read<AuthProvider>().initSession(),
       context.read<HistoryProvider>().fetchHistory(),
+      context.read<LearningProvider>().fetchLearningData(),
     ]);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -28,7 +31,10 @@ class HomeTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final learning = context.watch<LearningProvider>();
     final user = auth.user;
+    final progressValue =
+        learning.totalCount == 0 ? 0.0 : learning.completedCount / learning.totalCount;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
@@ -116,6 +122,59 @@ class HomeTab extends StatelessWidget {
                     icon: const Icon(Icons.code, size: 16),
                     onPressed: () => onNavigateToTab(1), // Go to Playground
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Learning Progress Quick Access Card
+            BrutalistCard(
+              backgroundColor: AppColors.cardWhite,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => LearningMaterialsScreen(
+                      onOpenPlayground: () => onNavigateToTab(1),
+                    ),
+                  ),
+                );
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.menu_book_outlined, size: 22, color: AppColors.borderBlack),
+                          SizedBox(width: 8),
+                          Text(
+                            'MATERI & PROGRES BELAJAR',
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 0.4),
+                          ),
+                        ],
+                      ),
+                      const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.borderBlack),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    learning.totalCount == 0
+                        ? 'Pelajari modul SQL dasar hingga lanjut.'
+                        : '${learning.completedCount} / ${learning.totalCount} modul selesai',
+                    style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w600),
+                  ),
+                  if (learning.totalCount > 0) ...[
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: progressValue,
+                      minHeight: 7,
+                      backgroundColor: AppColors.backgroundLight,
+                      color: AppColors.successGreen,
+                    ),
+                  ],
                 ],
               ),
             ),

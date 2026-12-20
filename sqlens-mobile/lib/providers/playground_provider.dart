@@ -14,7 +14,7 @@ class PlaygroundProvider extends ChangeNotifier {
   bool _isLoadingData = false;
   QueryExecutionModel? _executionResult;
   String? _errorMessage;
-  int _activeTabIndex = 0; // 0: Editor, 1: Visualisasi, 2: Hasil
+  int _activeTabIndex = 1; // 0: Database, 1: Editor, 2: Visualisasi, 3: Hasil
   int _selectedStepIndex = 0;
 
   // Study Cases & Datasets state
@@ -28,6 +28,12 @@ class PlaygroundProvider extends ChangeNotifier {
 
   CustomDatasetInfoModel? _customDatasetInfo;
   bool _isCustomMode = false;
+
+  // Active challenge verification state
+  StudyCaseChallengeModel? _activeChallenge;
+  bool _isVerifyingChallenge = false;
+  ChallengeVerifyResultModel? _challengeVerifyResult;
+  final Set<String> _solvedChallengeIds = {};
 
   bool get isExecuting => _isExecuting;
   bool get isLoadingData => _isLoadingData;
@@ -47,6 +53,12 @@ class PlaygroundProvider extends ChangeNotifier {
   CustomDatasetInfoModel? get customDatasetInfo => _customDatasetInfo;
   bool get isCustomMode => _isCustomMode;
 
+  StudyCaseChallengeModel? get activeChallenge => _activeChallenge;
+  bool get isVerifyingChallenge => _isVerifyingChallenge;
+  ChallengeVerifyResultModel? get challengeVerifyResult => _challengeVerifyResult;
+  Set<String> get solvedChallengeIds => _solvedChallengeIds;
+  bool isChallengeSolved(String id) => _solvedChallengeIds.contains(id);
+
   String get currentActiveTitle {
     if (_activeSharedId != null && _activeSharedDetail != null) {
       return _activeSharedDetail!.title;
@@ -60,7 +72,106 @@ class PlaygroundProvider extends ChangeNotifier {
   PlaygroundProvider() {
     queryController.text =
         'SELECT s.name, sc.course, sc.score\nFROM students s\nJOIN scores sc ON s.id = sc.student_id\nWHERE sc.score >= 80;';
-    initWorkspaceData();
+  }
+
+  void resetState() {
+    _isExecuting = false;
+    _isLoadingData = false;
+    _executionResult = null;
+    _errorMessage = null;
+    _activeTabIndex = 1;
+    _selectedStepIndex = 0;
+    _studyCases = [];
+    _activeCaseDetail = null;
+    _activeCaseId = 'academic';
+    _sharedDatasets = [];
+    _activeSharedDetail = null;
+    _activeSharedId = null;
+    _customDatasetInfo = null;
+    _isCustomMode = false;
+    _activeChallenge = null;
+    _isVerifyingChallenge = false;
+    _challengeVerifyResult = null;
+    _solvedChallengeIds.clear();
+    queryController.text =
+        'SELECT s.name, sc.course, sc.score\nFROM students s\nJOIN scores sc ON s.id = sc.student_id\nWHERE sc.score >= 80;';
+    notifyListeners();
+  }
+
+  void startChallenge(StudyCaseChallengeModel challenge) {
+    _activeChallenge = challenge;
+    _challengeVerifyResult = null;
+    _errorMessage = null;
+    queryController.text = challenge.starterQuery;
+    _activeTabIndex = 1;
+    notifyListeners();
+  }
+
+  void clearActiveChallenge() {
+    _activeChallenge = null;
+    _challengeVerifyResult = null;
+    notifyListeners();
+  }
+
+  Future<bool> verifyActiveChallenge() async {
+    final challenge = _activeChallenge;
+    if (challenge == null) return false;
+
+    final sql = queryController.text.trim();
+    if (sql.isEmpty) {
+      _errorMessage = 'Query SQL tidak boleh kosong.';
+      notifyListeners();
+      return false;
+    }
+    if (sql.length < 5) {
+      _errorMessage = 'Query SQL terlalu pendek (minimal 5 karakter).';
+      notifyListeners();
+      return false;
+    }
+    if (sql.length > 500) {
+      _errorMessage = 'Query SQL melebihi batas maksimal 500 karakter.';
+      notifyListeners();
+      return false;
+    }
+
+    _isVerifyingChallenge = true;
+    _errorMessage = null;
+    _challengeVerifyResult = null;
+    notifyListeners();
+
+    try {
+      final res = await _apiClient.post(
+        ApiEndpoints.studyCaseChallengeVerify(_activeCaseId, challenge.id),
+        data: {'query': sql},
+      );
+      final result = ChallengeVerifyResultModel.fromJson(
+        Map<String, dynamic>.from(res.data as Map),
+      );
+      _challengeVerifyResult = result;
+      if (result.passed) {
+        _solvedChallengeIds.add(challenge.id);
+      }
+      _isVerifyingChallenge = false;
+      notifyListeners();
+      return result.passed;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      _isVerifyingChallenge = false;
+      notifyListeners();
+      return false;
+    } catch (_) {
+      _errorMessage = 'Gagal memverifikasi jawaban tantangan. Coba beberapa saat lagi.';
+      _isVerifyingChallenge = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  void previewTableQuery(String tableName) {
+    queryController.text = 'SELECT * FROM $tableName LIMIT 10;';
+    _activeTabIndex = 1;
+    _errorMessage = null;
+    notifyListeners();
   }
 
   Future<void> initWorkspaceData() async {
@@ -116,6 +227,8 @@ class PlaygroundProvider extends ChangeNotifier {
     _activeSharedId = null;
     _activeSharedDetail = null;
     _isCustomMode = false;
+    _activeChallenge = null;
+    _challengeVerifyResult = null;
     notifyListeners();
 
     try {
@@ -140,6 +253,8 @@ class PlaygroundProvider extends ChangeNotifier {
     _isLoadingData = true;
     _activeSharedId = sharedId;
     _isCustomMode = false;
+    _activeChallenge = null;
+    _challengeVerifyResult = null;
     notifyListeners();
 
     try {
@@ -165,6 +280,8 @@ class PlaygroundProvider extends ChangeNotifier {
     _isCustomMode = true;
     _activeSharedId = null;
     _activeSharedDetail = null;
+    _activeChallenge = null;
+    _challengeVerifyResult = null;
     if (_customDatasetInfo != null && _customDatasetInfo!.tables.isNotEmpty) {
       final firstTable = _customDatasetInfo!.tables.first.name;
       queryController.text = 'SELECT * FROM $firstTable LIMIT 10;';
@@ -307,6 +424,16 @@ class PlaygroundProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+    if (sql.length < 5) {
+      _errorMessage = 'Query SQL terlalu pendek (minimal 5 karakter).';
+      notifyListeners();
+      return false;
+    }
+    if (sql.length > 500) {
+      _errorMessage = 'Query SQL melebihi batas maksimal 500 karakter.';
+      notifyListeners();
+      return false;
+    }
 
     _isExecuting = true;
     _errorMessage = null;
@@ -316,6 +443,8 @@ class PlaygroundProvider extends ChangeNotifier {
       final payload = <String, dynamic>{'query': sql};
       if (_activeSharedId != null) {
         payload['sharedDatasetId'] = _activeSharedId;
+      } else if (!_isCustomMode) {
+        payload['studyCaseId'] = _activeCaseId;
       }
 
       final response = await _apiClient.post(
@@ -330,9 +459,9 @@ class PlaygroundProvider extends ChangeNotifier {
 
       // Automatically switch to Visualisasi tab after successful execution
       if (_executionResult!.steps.isNotEmpty) {
-        _activeTabIndex = 1;
-      } else {
         _activeTabIndex = 2;
+      } else {
+        _activeTabIndex = 3;
       }
 
       notifyListeners();

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/ai_selectable_area.dart';
 import '../../../core/widgets/brutalist_card.dart';
 import '../../../data/models/query_execution_model.dart';
 
@@ -41,9 +42,11 @@ class ResultTableWidget extends StatelessWidget {
     final columns = res.columns;
     final rows = res.rows;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
+    return AiSelectableArea(
+      sourceLabel: 'Hasil Query',
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Stats Row
@@ -139,6 +142,7 @@ class ResultTableWidget extends StatelessWidget {
               ),
             ),
         ],
+      ),
       ),
     );
   }

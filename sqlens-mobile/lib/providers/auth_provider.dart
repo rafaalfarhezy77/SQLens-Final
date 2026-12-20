@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import '../core/constants/api_endpoints.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
@@ -23,6 +23,11 @@ class AuthProvider extends ChangeNotifier {
   }
 
   AuthProvider() {
+    ApiClient.onUnauthorized = () {
+      if (_user != null) {
+        logout();
+      }
+    };
     initSession();
   }
 
@@ -155,6 +160,106 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> updateProfileName(String name) async {
+    final cleanName = name.trim();
+    if (cleanName.length < 2) {
+      _errorMessage = 'Nama lengkap minimal 2 karakter.';
+      notifyListeners();
+      return false;
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _apiClient.patch(
+        ApiEndpoints.profile,
+        data: {'name': cleanName},
+      );
+
+      final data = response.data as Map<String, dynamic>;
+      final parsedUser = UserModel.fromJson(data);
+      final preservedToken = parsedUser.accessToken ?? _user?.accessToken;
+      final updatedUser = UserModel(
+        id: parsedUser.id.isNotEmpty ? parsedUser.id : (_user?.id ?? ''),
+        name: parsedUser.name.isNotEmpty ? parsedUser.name : cleanName,
+        email: parsedUser.email.isNotEmpty ? parsedUser.email : (_user?.email ?? ''),
+        role: parsedUser.role.isNotEmpty ? parsedUser.role : (_user?.role ?? 'mahasiswa'),
+        accessToken: preservedToken,
+      );
+
+      if (preservedToken != null && preservedToken.isNotEmpty) {
+        await TokenStorage.saveSession(
+          token: preservedToken,
+          userId: updatedUser.id,
+          name: updatedUser.name,
+          email: updatedUser.email,
+          role: updatedUser.role,
+        );
+      }
+
+      _user = updatedUser;
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } on DioException catch (e) {
+      _errorMessage = ApiClient.transformDioError(e).message;
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (_) {
+      _errorMessage = 'Gagal memperbarui nama profil. Silakan coba lagi.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<String?> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _apiClient.post(
+        ApiEndpoints.changePassword,
+        data: {
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+        },
+      );
+      final data = response.data is Map ? Map<String, dynamic>.from(response.data as Map) : <String, dynamic>{};
+      final message = data['message']?.toString() ?? 'Kata sandi berhasil diperbarui.';
+      _isLoading = false;
+      notifyListeners();
+      return message;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      _isLoading = false;
+      notifyListeners();
+      return null;
+    } on DioException catch (e) {
+      _errorMessage = ApiClient.transformDioError(e).message;
+      _isLoading = false;
+      notifyListeners();
+      return null;
+    } catch (_) {
+      _errorMessage = 'Gagal mengganti password. Silakan coba lagi.';
+      _isLoading = false;
+      notifyListeners();
+      return null;
+    }
+  }
+
   Future<void> logout() async {
     await TokenStorage.clearSession();
     _user = null;
@@ -167,8 +272,10 @@ class AuthProvider extends ChangeNotifier {
       cleanUrl = '$cleanUrl/v1';
     }
     final parsed = Uri.tryParse(cleanUrl);
-    if (parsed == null || !parsed.hasAuthority || (!kDebugMode && parsed.scheme != 'https')) {
-      throw ArgumentError('URL server tidak valid atau wajib menggunakan HTTPS.');
+    if (parsed == null ||
+        !parsed.hasAuthority ||
+        (parsed.scheme != 'http' && parsed.scheme != 'https')) {
+      throw ArgumentError('URL server tidak valid. Gunakan format http:// atau https://');
     }
     if (ApiEndpoints.baseUrl != cleanUrl) {
       await TokenStorage.clearSession();

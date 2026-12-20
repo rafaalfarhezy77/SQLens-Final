@@ -5,6 +5,7 @@ import '../../core/widgets/brutalist_card.dart';
 import '../../providers/ai_tutor_provider.dart';
 import '../../providers/playground_provider.dart';
 import 'ai_tutor_history_screen.dart';
+import 'widgets/tutor_message_bubble.dart';
 
 class AiTutorScreen extends StatefulWidget {
   const AiTutorScreen({super.key});
@@ -82,6 +83,61 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
         ],
       ),
     );
+  }
+
+  List<Widget> _buildScenarioChips(AiTutorProvider aiTutor, PlaygroundProvider playground) {
+    final contextLabel = 'Studi kasus: ${playground.currentActiveTitle}';
+    final chips = <({String label, String? query})>[];
+
+    if (!playground.isCustomMode && playground.activeSharedId == null) {
+      if (playground.activeCaseId == 'academic') {
+        chips.add((label: 'Mengapa baris tidak muncul?', query: playground.queryController.text));
+      } else if (playground.activeCaseId == 'ecommerce') {
+        chips.add((label: 'Cara JOIN orders & customers?', query: playground.queryController.text));
+      } else if (playground.activeCaseId == 'library') {
+        chips.add((label: 'Cek keterlambatan peminjaman?', query: playground.queryController.text));
+      } else {
+        chips.add((label: 'Jelaskan query saya ini', query: playground.queryController.text));
+      }
+    } else {
+      chips.add((label: 'Jelaskan query saya ini', query: playground.queryController.text));
+    }
+
+    chips.add((label: 'Cara kerja INNER JOIN?', query: null));
+    chips.add((label: 'WHERE vs HAVING?', query: null));
+
+    return [
+      for (var i = 0; i < chips.length; i++) ...[
+        if (i > 0) const SizedBox(width: 8),
+        _buildScenarioChip(
+          aiTutor,
+          chips[i].label,
+          query: chips[i].query,
+          contextLabel: contextLabel,
+        ),
+      ],
+    ];
+  }
+
+  Future<void> _sendPrompt(AiTutorProvider aiTutor, PlaygroundProvider playground) async {
+    final text = _promptController.text.trim();
+    if (text.isEmpty) return;
+    if (text.length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Pertanyaan minimal 3 karakter.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+    _promptController.clear();
+    await aiTutor.askQuestion(
+      prompt: text,
+      query: playground.queryController.text,
+      context: 'Studi kasus: ${playground.currentActiveTitle}',
+    );
+    _scrollToBottom();
   }
 
   @override
@@ -169,7 +225,7 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
                 } else if (msg.isError) {
                   return _buildErrorBubble(msg, aiTutor, playground);
                 } else {
-                  return _buildTutorBubble(msg);
+                  return TutorMessageBubble(msg: msg);
                 }
               },
             ),
@@ -177,27 +233,11 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
 
           // Starter Scenario Chips
           SizedBox(
-            height: 44,
+            height: 46,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                _buildScenarioChip(
-                  aiTutor,
-                  'Mengapa data Citra tidak muncul?',
-                  query: playground.queryController.text,
-                ),
-                const SizedBox(width: 8),
-                _buildScenarioChip(
-                  aiTutor,
-                  'Bagaimana cara kerja INNER JOIN?',
-                ),
-                const SizedBox(width: 8),
-                _buildScenarioChip(
-                  aiTutor,
-                  'Kapan menggunakan HAVING vs WHERE?',
-                ),
-              ],
+              children: _buildScenarioChips(aiTutor, playground),
             ),
           ),
           const SizedBox(height: 8),
@@ -214,12 +254,19 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
                 Expanded(
                   child: TextField(
                     controller: _promptController,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) {
+                      if (!aiTutor.isLoading) {
+                        _sendPrompt(aiTutor, playground);
+                      }
+                    },
+                    style: const TextStyle(fontSize: 15),
                     decoration: InputDecoration(
-                      hintText: 'Tanyakan alur query atau konsep SQL...',
-                      hintStyle: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+                      hintText: 'Tanya konsep SQL singkat...',
+                      hintStyle: const TextStyle(fontSize: 14, color: AppColors.textMuted),
                       filled: true,
                       fillColor: AppColors.backgroundLight,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       border: OutlineInputBorder(
                         borderSide: const BorderSide(color: AppColors.borderBlack, width: 1.5),
                         borderRadius: BorderRadius.zero,
@@ -233,21 +280,10 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
                 ),
                 const SizedBox(width: 8),
                 GestureDetector(
-                  onTap: aiTutor.isLoading
-                      ? null
-                      : () async {
-                          final text = _promptController.text.trim();
-                          if (text.isEmpty) return;
-                          _promptController.clear();
-                          await aiTutor.askQuestion(
-                            prompt: text,
-                            query: playground.queryController.text,
-                          );
-                          _scrollToBottom();
-                        },
+                  onTap: aiTutor.isLoading ? null : () => _sendPrompt(aiTutor, playground),
                   child: Container(
-                    width: 44,
-                    height: 44,
+                    width: 46,
+                    height: 46,
                     decoration: BoxDecoration(
                       color: aiTutor.isLoading ? Colors.grey[300] : AppColors.primaryYellow,
                       border: Border.all(color: AppColors.borderBlack, width: 2),
@@ -272,16 +308,25 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
     );
   }
 
-  Widget _buildScenarioChip(AiTutorProvider provider, String text, {String? query}) {
+  Widget _buildScenarioChip(
+    AiTutorProvider provider,
+    String text, {
+    String? query,
+    String? contextLabel,
+  }) {
     return GestureDetector(
       onTap: provider.isLoading
           ? null
           : () async {
-              await provider.askQuestion(prompt: text, query: query);
+              await provider.askQuestion(
+                prompt: text,
+                query: query,
+                context: contextLabel,
+              );
               _scrollToBottom();
             },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: AppColors.cardWhite,
@@ -289,7 +334,7 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
         ),
         child: Text(
           text,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppColors.borderBlack),
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: AppColors.borderBlack),
         ),
       ),
     );
@@ -300,15 +345,20 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
       alignment: Alignment.centerRight,
       child: Container(
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.85),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: AppColors.primaryYellow,
           border: Border.all(color: AppColors.borderBlack, width: 2),
           boxShadow: AppColors.brutalistShadow(offset: 2),
         ),
         child: Text(
           question,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 14.5,
+            height: 1.4,
+            color: AppColors.borderBlack,
+          ),
         ),
       ),
     );
@@ -341,18 +391,20 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
               const SizedBox(height: 8),
               Text(
                 msg.errorMessage ?? 'Gagal memproses pertanyaan ke server AI Tutor.',
-                style: const TextStyle(fontSize: 12, color: AppColors.errorRed, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 13.5, color: AppColors.errorRed, fontWeight: FontWeight.bold, height: 1.4),
               ),
               const SizedBox(height: 10),
               GestureDetector(
-                onTap: () {
-                  aiTutor.askQuestion(
-                    prompt: msg.question,
+                onTap: () async {
+                  await aiTutor.retryMessage(
+                    msg,
                     query: playground.queryController.text,
+                    context: 'Studi kasus: ${playground.currentActiveTitle}',
                   );
+                  _scrollToBottom();
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
                     color: AppColors.cardWhite,
                     border: Border.all(color: AppColors.borderBlack, width: 1.5),
@@ -360,113 +412,13 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: const [
-                      Icon(Icons.refresh, size: 14, color: AppColors.borderBlack),
-                      SizedBox(width: 4),
-                      Text('Coba Lagi', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11)),
+                      Icon(Icons.refresh, size: 16, color: AppColors.borderBlack),
+                      SizedBox(width: 6),
+                      Text('Coba Lagi', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
                     ],
                   ),
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTutorBubble(AiChatMessage msg) {
-    final res = msg.response;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.92),
-        child: BrutalistCard(
-          backgroundColor: AppColors.cardWhite,
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    color: AppColors.primaryYellow,
-                    child: const Text(
-                      'SQLENS TUTOR',
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (res != null)
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          color: AppColors.accentBlueLight,
-                          child: Text(
-                            res.sqlConcept,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.end,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 10,
-                              color: AppColors.accentBlue,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                res?.explanation ?? msg.question,
-                style: const TextStyle(fontSize: 13, height: 1.4),
-              ),
-              if (res != null) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.successGreenLight,
-                    border: Border.all(color: AppColors.successGreen, width: 1.5),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.successGreenDark),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          res.hint,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.successGreenDark,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (res.reasoning.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  const Text(
-                    'LANGKAH PENALARAN ALUR DATA:',
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.5),
-                  ),
-                  const SizedBox(height: 4),
-                  ...res.reasoning.map(
-                    (step) => Padding(
-                      padding: const EdgeInsets.only(bottom: 4.0),
-                      child: Text('• $step', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
-                    ),
-                  ),
-                ],
-              ],
             ],
           ),
         ),

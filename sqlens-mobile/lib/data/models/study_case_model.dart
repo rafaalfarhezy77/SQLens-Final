@@ -164,3 +164,33 @@ class StudyCaseDetailModel {
     );
   }
 }
+
+class ChallengeVerifyResultModel {
+  final bool passed;
+  final String message;
+  final int expectedRowCount;
+  final int actualRowCount;
+  final String? hint;
+
+  ChallengeVerifyResultModel({
+    required this.passed,
+    required this.message,
+    required this.expectedRowCount,
+    required this.actualRowCount,
+    this.hint,
+  });
+
+  factory ChallengeVerifyResultModel.fromJson(Map<String, dynamic> json) {
+    return ChallengeVerifyResultModel(
+      passed: json['passed'] == true,
+      message: json['message']?.toString() ?? '',
+      expectedRowCount: (json['expectedRowCount'] as num?)?.toInt() ??
+          (json['expected_row_count'] as num?)?.toInt() ??
+          0,
+      actualRowCount: (json['actualRowCount'] as num?)?.toInt() ??
+          (json['actual_row_count'] as num?)?.toInt() ??
+          0,
+      hint: json['hint']?.toString(),
+    );
+  }
+}

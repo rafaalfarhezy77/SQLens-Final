@@ -81,6 +81,7 @@ class _CustomDatasetBottomSheetState extends State<CustomDatasetBottomSheet> {
       {'filename': filename, 'content': content}
     ]);
 
+    if (!mounted) return;
     setState(() {
       _isUploading = false;
     });
@@ -117,6 +118,7 @@ class _CustomDatasetBottomSheetState extends State<CustomDatasetBottomSheet> {
 
     final success = await playground.uploadCustomSql(sql);
 
+    if (!mounted) return;
     setState(() {
       _isUploading = false;
     });
