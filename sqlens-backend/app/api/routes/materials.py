@@ -24,14 +24,30 @@ CurrentLecturer = Annotated[TrustedUser, Depends(require_role(["dosen"]))]
 
 
 @router.get("", response_model=MaterialListResponse)
-def list_materials(current_user: CurrentUser, session: DatabaseSession) -> MaterialListResponse:
-    items = service.list_materials(session, include_drafts=(current_user.role == "dosen"))
+def list_materials(
+    current_user: CurrentUser,
+    session: DatabaseSession,
+    classroom_id: str | None = Query(default=None, alias="classroomId"),
+) -> MaterialListResponse:
+    items = service.list_materials(
+        session,
+        include_drafts=(current_user.role == "dosen"),
+        user_id=current_user.user_id,
+        user_role=current_user.role,
+        classroom_id=classroom_id,
+    )
     return MaterialListResponse(items=[MaterialResponse.model_validate(item) for item in items])
 
 
 @router.get("/{material_id}", response_model=MaterialResponse)
 def get_material(material_id: str, current_user: CurrentUser, session: DatabaseSession) -> MaterialResponse:
-    item = service.get_material(session, material_id=material_id, include_drafts=(current_user.role == "dosen"))
+    item = service.get_material(
+        session,
+        material_id=material_id,
+        include_drafts=(current_user.role == "dosen"),
+        user_id=current_user.user_id,
+        user_role=current_user.role,
+    )
     return MaterialResponse.model_validate(item)
 
 
@@ -123,6 +139,8 @@ def download_material_attachment(
         material_id=material_id,
         attachment_id=attachment_id,
         include_drafts=(current_user.role == "dosen"),
+        user_id=current_user.user_id,
+        user_role=current_user.role,
     )
     disposition = "inline" if (inline and attachment.content_type == "application/pdf") else "attachment"
     safe_ascii_name = re.sub(r'[^\x20-\x7e]|["\\;]', "_", attachment.file_name) or "lampiran"

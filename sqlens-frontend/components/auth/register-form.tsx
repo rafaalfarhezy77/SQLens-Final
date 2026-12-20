@@ -23,7 +23,6 @@ export function RegisterForm() {
 
   const nameError = state.fieldErrors?.name?.[0];
   const emailError = state.fieldErrors?.email?.[0];
-  const inviteCodeError = state.fieldErrors?.inviteCode?.[0];
   const passwordError = state.fieldErrors?.password?.[0];
   const confirmPasswordError = state.fieldErrors?.confirmPassword?.[0];
 
@@ -167,37 +166,11 @@ export function RegisterForm() {
         </select>
       </div>
 
-      {/* Lecturer Invite Code Field */}
+      {/* Role Info Note for Lecturer */}
       {role === "dosen" && (
-        <div className="space-y-1">
-          <label
-            htmlFor="inviteCode"
-            className="block font-mono text-xs font-bold uppercase tracking-wider text-[#111111]"
-          >
-            LECTURER INVITE CODE <span className="text-[#FF5A5F]">*</span>
-          </label>
-          <Input
-            id="inviteCode"
-            name="inviteCode"
-            type="password"
-            placeholder="Masukkan kode akses dosen"
-            autoComplete="off"
-            variant={inviteCodeError ? "error" : "default"}
-            aria-invalid={Boolean(inviteCodeError)}
-            aria-describedby={
-              inviteCodeError ? "register-invite-code-error" : undefined
-            }
-            className="p-2.5 text-xs sm:text-sm"
-          />
-          {inviteCodeError && (
-            <p
-              id="register-invite-code-error"
-              role="alert"
-              className="text-[11px] font-mono font-bold text-[#FF5A5F] mt-1 flex items-center gap-1"
-            >
-              <span>✕</span> {inviteCodeError}
-            </p>
-          )}
+        <div className="p-3 bg-[#FFF8CC] border-2 border-[#111111] text-[11px] font-medium text-[#111111] leading-relaxed">
+          Akun Dosen dapat langsung membuat kelas, mengelola materi, dataset,
+          dan memantau progres mahasiswa.
         </div>
       )}
 

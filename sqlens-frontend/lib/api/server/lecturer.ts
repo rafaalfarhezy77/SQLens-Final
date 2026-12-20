@@ -18,12 +18,18 @@ const studentProgressListSchema = z.object({
   items: z.array(studentProgressSchema),
 });
 
-export async function getStudentActivitiesForLecturer(): Promise<
-  StudentActivity[]
-> {
-  const response = await callAuthenticatedFastApi("/v1/lecturer/activities", {
-    method: "GET",
-  });
+export async function getStudentActivitiesForLecturer(
+  classroomId?: string,
+): Promise<StudentActivity[]> {
+  const query = classroomId
+    ? `?classroomId=${encodeURIComponent(classroomId)}`
+    : "";
+  const response = await callAuthenticatedFastApi(
+    `/v1/lecturer/activities${query}`,
+    {
+      method: "GET",
+    },
+  );
 
   if (!response.ok) {
     throw new BffRequestError(response.status, {
@@ -44,12 +50,18 @@ export async function getStudentActivitiesForLecturer(): Promise<
   return parsed.data.items;
 }
 
-export async function getStudentProgressForLecturer(): Promise<
-  StudentProgress[]
-> {
-  const response = await callAuthenticatedFastApi("/v1/lecturer/progress", {
-    method: "GET",
-  });
+export async function getStudentProgressForLecturer(
+  classroomId?: string,
+): Promise<StudentProgress[]> {
+  const query = classroomId
+    ? `?classroomId=${encodeURIComponent(classroomId)}`
+    : "";
+  const response = await callAuthenticatedFastApi(
+    `/v1/lecturer/progress${query}`,
+    {
+      method: "GET",
+    },
+  );
 
   if (!response.ok) {
     throw new BffRequestError(response.status, {

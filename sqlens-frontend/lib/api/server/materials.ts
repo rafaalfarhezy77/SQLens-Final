@@ -21,8 +21,13 @@ const materialListResponseSchema = z.object({
 });
 const uuidSchema = z.string().uuid();
 
-export async function listMaterialsForCurrentUser(): Promise<Material[]> {
-  const response = await callAuthenticatedFastApi("/v1/materials", {
+export async function listMaterialsForCurrentUser(
+  classroomId?: string,
+): Promise<Material[]> {
+  const query = classroomId
+    ? `?classroomId=${encodeURIComponent(classroomId)}`
+    : "";
+  const response = await callAuthenticatedFastApi(`/v1/materials${query}`, {
     method: "GET",
   });
 

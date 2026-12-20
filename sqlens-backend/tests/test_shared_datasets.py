@@ -98,15 +98,58 @@ def sync_request(
 
 class TestSharedDatasets:
     def test_lecturer_upload_csv_and_student_query(self):
-        dosen_id = f"dos_{uuid4().hex[:8]}"
-        dosen_token = create_access_token(user_id=dosen_id, role="dosen")
+        dosen_reg = sync_request(
+            "POST",
+            "/v1/auth/register",
+            json_data={
+                "name": "Dosen Shared",
+                "email": f"dos_{uuid4().hex[:8]}@sqlens.edu",
+                "password": "Password123!",
+                "role": "dosen",
+            },
+        )
+        assert dosen_reg["status_code"] == 201
+        dosen_id = dosen_reg["json"]["id"]
+        dosen_token = dosen_reg["json"]["accessToken"]
         dosen_headers = {"Authorization": f"Bearer {dosen_token}"}
 
-        # 1. Lecturer uploads shared CSV dataset
+        student_reg = sync_request(
+            "POST",
+            "/v1/auth/register",
+            json_data={
+                "name": "Mahasiswa Shared",
+                "email": f"mhs_{uuid4().hex[:8]}@sqlens.edu",
+                "password": "Password123!",
+                "role": "mahasiswa",
+            },
+        )
+        assert student_reg["status_code"] == 201
+        student_token = student_reg["json"]["accessToken"]
+        student_headers = {"Authorization": f"Bearer {student_token}"}
+
+        # Create classroom and enroll student
+        cls_res = sync_request(
+            "POST",
+            "/v1/classrooms",
+            json_data={"name": "Kelas Dataset CSV", "courseCode": "IF202"},
+            headers=dosen_headers,
+        )
+        assert cls_res["status_code"] == 201
+        classroom_id = cls_res["json"]["id"]
+        join_res = sync_request(
+            "POST",
+            "/v1/classrooms/join",
+            json_data={"joinCode": cls_res["json"]["joinCode"]},
+            headers=student_headers,
+        )
+        assert join_res["status_code"] == 200
+
+        # 1. Lecturer uploads shared CSV dataset bound to classroom
         csv_content = "id,nama_kota,populasi\n1,Jakarta,10560000\n2,Surabaya,2870000\n3,Bandung,2440000\n"
         upload_payload = {
             "title": "Dataset Demografi Kota Indonesia",
             "description": "Dataset latihan SQL agregasi dan filter kota besar.",
+            "classroomId": classroom_id,
             "files": [
                 {
                     "filename": "kota_besar.csv",
@@ -127,11 +170,7 @@ class TestSharedDatasets:
         assert len(dataset_data["tables"]) > 0
         tbl_name = dataset_data["tables"][0]["name"]
 
-        # 2. Student lists shared datasets
-        student_id = f"mhs_{uuid4().hex[:8]}"
-        student_token = create_access_token(user_id=student_id, role="mahasiswa")
-        student_headers = {"Authorization": f"Bearer {student_token}"}
-
+        # 2. Enrolled student lists shared datasets
         res_list = sync_request("GET", "/v1/shared-datasets", headers=student_headers)
         assert res_list["status_code"] == 200
         items = res_list["json"]["items"]
@@ -174,13 +213,14 @@ class TestSharedDatasets:
         assert res_forbidden_del["status_code"] == 403
         assert res_forbidden_del["json"]["code"] == "FORBIDDEN"
 
-        # 6. Clean up: Owner lecturer deletes the shared dataset
+        # 6. Clean up: Owner lecturer deletes the shared dataset and classroom
         res_del = sync_request(
             "DELETE",
             f"/v1/lecturer/shared-datasets/{dataset_id}",
             headers=dosen_headers,
         )
         assert res_del["status_code"] == 204
+        sync_request("DELETE", f"/v1/classrooms/{classroom_id}", headers=dosen_headers)
 
     def test_query_execution_with_unknown_shared_dataset_returns_404(self):
         student_id = f"mhs_{uuid4().hex[:8]}"

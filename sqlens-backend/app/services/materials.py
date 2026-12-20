@@ -3,7 +3,7 @@ import binascii
 import re
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import PublicApiError
@@ -13,6 +13,7 @@ from app.schemas.materials import (
     MaterialCreateRequest,
     MaterialUpdateRequest,
 )
+from app.services.classroom import ClassroomService
 
 MAX_ATTACHMENTS_PER_MATERIAL = 3
 MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -101,14 +102,55 @@ def _material_load_options():
 
 
 class MaterialService:
-    def list_materials(self, session: Session, *, include_drafts: bool = False) -> list[LearningMaterial]:
+    def __init__(self, classroom_service: ClassroomService | None = None) -> None:
+        self.classroom_service = classroom_service or ClassroomService()
+
+    def list_materials(
+        self,
+        session: Session,
+        *,
+        include_drafts: bool = False,
+        user_id: str | None = None,
+        user_role: str | None = None,
+        classroom_id: str | None = None,
+    ) -> list[LearningMaterial]:
         stmt = select(LearningMaterial).options(_material_load_options())
+        if classroom_id is not None:
+            if user_id is not None and user_role is not None:
+                self.classroom_service.assert_classroom_access(
+                    session, classroom_id=classroom_id, user_id=user_id, role=user_role
+                )
+            stmt = stmt.where(LearningMaterial.classroom_id == classroom_id)
+        elif user_id is not None and user_role is not None:
+            accessible_ids = self.classroom_service.get_accessible_classroom_ids(
+                session, user_id=user_id, role=user_role
+            )
+            if user_role == "dosen":
+                if accessible_ids:
+                    stmt = stmt.where(
+                        or_(
+                            LearningMaterial.classroom_id.in_(accessible_ids),
+                            LearningMaterial.created_by == user_id,
+                        )
+                    )
+                else:
+                    stmt = stmt.where(LearningMaterial.created_by == user_id)
+            else:
+                if not accessible_ids:
+                    return []
+                stmt = stmt.where(LearningMaterial.classroom_id.in_(accessible_ids))
         if not include_drafts:
             stmt = stmt.where(LearningMaterial.status == "published")
         return list(session.scalars(stmt.order_by(LearningMaterial.created_at.desc())).all())
 
     def get_material(
-        self, session: Session, *, material_id: str, include_drafts: bool = False
+        self,
+        session: Session,
+        *,
+        material_id: str,
+        include_drafts: bool = False,
+        user_id: str | None = None,
+        user_role: str | None = None,
     ) -> LearningMaterial:
         stmt = (
             select(LearningMaterial)
@@ -118,11 +160,29 @@ class MaterialService:
         material = session.scalar(stmt)
         if not material or (not include_drafts and material.status != "published"):
             raise PublicApiError(status_code=404, code="MATERIAL_NOT_FOUND", message="Materi tidak ditemukan.")
+        if user_id is not None and user_role is not None:
+            if material.classroom_id is not None:
+                self.classroom_service.assert_classroom_access(
+                    session,
+                    classroom_id=material.classroom_id,
+                    user_id=user_id,
+                    role=user_role,
+                )
+            elif user_role == "dosen" and material.created_by != user_id:
+                raise PublicApiError(
+                    status_code=403,
+                    code="FORBIDDEN",
+                    message="Anda tidak memiliki akses ke materi ini.",
+                )
         return material
 
     def create_material(
         self, session: Session, *, payload: MaterialCreateRequest, created_by: str | None = None
     ) -> LearningMaterial:
+        if payload.classroom_id is not None and created_by is not None:
+            self.classroom_service.assert_classroom_owner(
+                session, classroom_id=payload.classroom_id, user_id=created_by
+            )
         material = LearningMaterial(
             title=payload.title,
             topic=payload.topic,
@@ -132,6 +192,7 @@ class MaterialService:
             status=payload.status,
             dataset_type=payload.dataset_type,
             dataset_id=payload.dataset_id,
+            classroom_id=payload.classroom_id,
             created_by=created_by,
         )
         session.add(material)
@@ -249,8 +310,16 @@ class MaterialService:
         material_id: str,
         attachment_id: str,
         include_drafts: bool = False,
+        user_id: str | None = None,
+        user_role: str | None = None,
     ) -> MaterialAttachment:
-        self.get_material(session, material_id=material_id, include_drafts=include_drafts)
+        self.get_material(
+            session,
+            material_id=material_id,
+            include_drafts=include_drafts,
+            user_id=user_id,
+            user_role=user_role,
+        )
         attachment = session.scalar(
             select(MaterialAttachment).where(
                 MaterialAttachment.id == attachment_id,

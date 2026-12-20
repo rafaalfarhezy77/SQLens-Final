@@ -146,10 +146,12 @@ export function MaterialManager({
   initialMaterials,
   sharedDatasets = [],
   studyCases = [],
+  classroomId,
 }: {
   initialMaterials: Material[];
   sharedDatasets?: SharedDataset[];
   studyCases?: StudyCaseSummary[];
+  classroomId?: string;
 }) {
   const [materials, setMaterials] = useState(initialMaterials);
   const [isFormOpen, setIsFormOpen] = useState(initialMaterials.length === 0);
@@ -564,6 +566,7 @@ export function MaterialManager({
       status,
       datasetType,
       datasetId,
+      ...(!editingId && classroomId ? { classroomId } : {}),
     };
 
     const filesToUpload = [...pendingFiles];

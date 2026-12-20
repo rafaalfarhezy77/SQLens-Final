@@ -6,6 +6,8 @@ from app.core.passwords import hash_password
 from app.db.base import Base
 from app.db.session import SessionLocal, engine
 from app.models import (  # noqa: F401 - registers model metadata
+    Classroom,
+    ClassroomMember,
     LearningMaterial,
     MaterialAttachment,
     ModuleProgress,
@@ -271,6 +273,12 @@ def bootstrap() -> None:
         """,
         """
         ALTER TABLE public.learning_materials ADD COLUMN IF NOT EXISTS dataset_id VARCHAR(100)
+        """,
+        """
+        ALTER TABLE public.learning_materials ADD COLUMN IF NOT EXISTS classroom_id VARCHAR(36) REFERENCES public.classrooms(id) ON DELETE CASCADE
+        """,
+        """
+        ALTER TABLE public.shared_datasets ADD COLUMN IF NOT EXISTS classroom_id VARCHAR(36) REFERENCES public.classrooms(id) ON DELETE CASCADE
         """,
     ]
 

@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Award, ArrowRight, BookOpen, Paperclip } from "lucide-react";
+import { Award, ArrowRight, Users } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { stripMarkdownPreview } from "@/components/learning/markdown-content";
 import { getAllModules } from "@/lib/data/learning";
 import { getDashboardSummary } from "@/lib/data/dashboard";
-import { listLearningProgressForCurrentUser } from "@/lib/api/server/learning-progress";
-import { listMaterialsForCurrentUser } from "@/lib/api/server/materials";
-import { buildMaterialPlaygroundUrl } from "@/lib/learning/material-links";
-import type { Material } from "@/lib/api/contracts/lecturer";
 
 export const metadata: Metadata = {
   title: "Materi & Modul Pembelajaran",
@@ -35,20 +30,6 @@ export default async function LearningPage() {
         ? Math.round((completedCount / modules.length) * 100)
         : 0;
   }
-
-  let lecturerMaterials: Material[] = [];
-  try {
-    lecturerMaterials = await listMaterialsForCurrentUser();
-  } catch {
-    lecturerMaterials = [];
-  }
-
-  const progressRecords = await listLearningProgressForCurrentUser().catch(
-    () => [],
-  );
-  const progressByModuleId = new Map(
-    progressRecords.map((item) => [item.moduleId, item]),
-  );
 
   return (
     <div className="space-y-8">
@@ -96,84 +77,30 @@ export default async function LearningPage() {
         </div>
       </div>
 
-      {/* Live Materials Published by Lecturer */}
-      {lecturerMaterials.length > 0 && (
-        <section aria-labelledby="lecturer-materials-heading" className="space-y-4">
-          <div className="flex items-center justify-between border-b-2 border-[#111111] pb-2">
-            <h2
-              id="lecturer-materials-heading"
-              className="text-lg md:text-xl font-black uppercase tracking-tight text-[#111111] flex items-center gap-2"
-            >
-              <BookOpen size={18} />
-              <span>Materi dari Dosen Pengampu</span>
-            </h2>
-            <Badge variant="success">
-              {lecturerMaterials.length} Materi Tersedia
-            </Badge>
+      {/* Classroom Materials Callout */}
+      <div className="border-2 border-[#111111] bg-[#FFF8CC] p-5 shadow-[4px_4px_0px_0px_#111111] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Users size={16} className="text-[#111111]" />
+            <span className="font-mono text-[11px] font-black uppercase tracking-wider text-[#111111]">
+              Materi dari Dosen Pengampu
+            </span>
           </div>
-
-          <div className="space-y-4">
-            {lecturerMaterials.map((material) => {
-              const matStatus = progressByModuleId.get(material.id)?.status;
-              return (
-              <Card key={material.id} variant="white" interactive>
-                <div className="p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="space-y-2 flex-1">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <Badge variant="yellow">{material.topic}</Badge>
-                      <Badge variant="soft-yellow">{material.difficulty}</Badge>
-                      {(material.attachments?.length ?? 0) > 0 ? (
-                        <Badge
-                          variant="outline"
-                          className="inline-flex items-center gap-1"
-                        >
-                          <Paperclip size={11} />
-                          <span>{material.attachments?.length} Lampiran</span>
-                        </Badge>
-                      ) : null}
-                      {matStatus === "completed" ? (
-                        <Badge variant="success">Selesai</Badge>
-                      ) : matStatus === "in_progress" ? (
-                        <Badge variant="yellow">Sedang Berjalan</Badge>
-                      ) : null}
-                    </div>
-                    <h3 className="font-black text-lg uppercase tracking-tight text-[#111111]">
-                      <Link
-                        href={`/dashboard/learning/${material.id}`}
-                        className="hover:underline"
-                      >
-                        {material.title}
-                      </Link>
-                    </h3>
-                    <p className="text-xs md:text-sm font-medium text-black/70 max-w-3xl line-clamp-2">
-                      {stripMarkdownPreview(material.content)}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 shrink-0 pt-2 md:pt-0">
-                    <Button
-                      href={`/dashboard/learning/${material.id}`}
-                      variant="primary"
-                      size="sm"
-                      icon={<ArrowRight size={14} />}
-                    >
-                      Buka Materi
-                    </Button>
-                    <Button
-                      href={buildMaterialPlaygroundUrl(material)}
-                      variant="secondary"
-                      size="sm"
-                    >
-                      Coba di Playground
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-              );
-            })}
-          </div>
-        </section>
-      )}
+          <p className="text-xs md:text-sm font-medium text-black/80">
+            Materi dan dataset khusus kelas kini dikelompokkan di dalam masing-masing
+            ruang kelas Anda agar lebih rapi dan sesuai mata kuliah.
+          </p>
+        </div>
+        <Button
+          href="/dashboard/classrooms"
+          variant="secondary"
+          size="sm"
+          icon={<ArrowRight size={14} />}
+          className="shrink-0"
+        >
+          Buka Kelas Saya
+        </Button>
+      </div>
 
       {/* Module List Grid */}
       <div className="space-y-4">

@@ -104,18 +104,20 @@ describe("buildDashboardSummary", () => {
 });
 
 describe("role-aware navigation", () => {
-  it("provides lecturer portal and playground routes for dosen", () => {
+  it("provides lecturer portal, classrooms, and playground routes for dosen", () => {
     const dosenHrefs = getNavItemsForRole("dosen").map((item) => item.href);
     expect(dosenHrefs).toContain("/dashboard/lecturer");
-    expect(dosenHrefs).toContain("/dashboard/lecturer/materials");
+    expect(dosenHrefs).toContain("/dashboard/classrooms");
+    expect(dosenHrefs).not.toContain("/dashboard/lecturer/materials");
     expect(dosenHrefs).toContain("/dashboard/playground");
   });
 
-  it("provides student dashboard and learning routes for mahasiswa", () => {
+  it("provides student dashboard, classrooms, and learning routes for mahasiswa", () => {
     const studentHrefs = getNavItemsForRole("mahasiswa").map(
       (item) => item.href,
     );
     expect(studentHrefs).toContain("/dashboard");
+    expect(studentHrefs).toContain("/dashboard/classrooms");
     expect(studentHrefs).toContain("/dashboard/learning");
     expect(studentHrefs).not.toContain("/dashboard/lecturer");
   });

@@ -82,8 +82,38 @@ class TestLearningProgressEndpoints:
         assert reg_res["status_code"] == 201
         student_id = reg_res["json"]["id"]
 
+        dosen_reg = sync_request(
+            "POST",
+            "/v1/auth/register",
+            json_data={
+                "name": "Dosen Sync",
+                "email": f"dosen_sync_{uuid4().hex[:8]}@sqlens.edu",
+                "password": "Password123!",
+                "role": "dosen",
+            },
+        )
+        assert dosen_reg["status_code"] == 201
+        dosen_id = dosen_reg["json"]["id"]
+
         student_headers = make_bff_headers(student_id, role="mahasiswa")
-        lecturer_headers = make_bff_headers(f"dosen-{uuid4().hex[:6]}", role="dosen")
+        lecturer_headers = make_bff_headers(dosen_id, role="dosen")
+
+        # Create classroom and enroll student so lecturer monitoring is scoped properly
+        cls_res = sync_request(
+            "POST",
+            "/v1/classrooms",
+            json_data={"name": "Kelas Sync Progress", "courseCode": "IF101"},
+            headers=lecturer_headers,
+        )
+        assert cls_res["status_code"] == 201
+        join_code = cls_res["json"]["joinCode"]
+        join_res = sync_request(
+            "POST",
+            "/v1/classrooms/join",
+            json_data={"joinCode": join_code},
+            headers=student_headers,
+        )
+        assert join_res["status_code"] == 200
 
         # Execute SQL queries in Playground without completing any module
         exec_res = sync_request(

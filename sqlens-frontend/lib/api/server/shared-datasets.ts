@@ -14,10 +14,18 @@ import { BffRequestError } from "@/lib/api/server/errors";
 
 const uuidSchema = z.string().uuid();
 
-export async function getSharedDatasets(): Promise<SharedDataset[]> {
-  const response = await callAuthenticatedFastApi("/v1/shared-datasets", {
-    method: "GET",
-  });
+export async function getSharedDatasets(
+  classroomId?: string,
+): Promise<SharedDataset[]> {
+  const query = classroomId
+    ? `?classroomId=${encodeURIComponent(classroomId)}`
+    : "";
+  const response = await callAuthenticatedFastApi(
+    `/v1/shared-datasets${query}`,
+    {
+      method: "GET",
+    },
+  );
 
   if (!response.ok) {
     throw new BffRequestError(response.status, {

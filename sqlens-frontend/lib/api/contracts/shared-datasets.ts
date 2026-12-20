@@ -9,6 +9,8 @@ export const sharedDatasetSchema = z
     description: z.string(),
     schemaName: z.string().min(1),
     tableNames: z.array(z.string().min(1)),
+    classroomId: z.string().nullable().optional(),
+    classroomName: z.string().nullable().optional(),
     createdBy: z.string().min(1),
     createdByName: z.string().min(1),
     isActive: z.boolean(),
@@ -36,6 +38,7 @@ export const uploadSharedCsvSchema = z
   .object({
     title: z.string().trim().min(3, "Judul dataset minimal 3 karakter").max(150),
     description: z.string().max(500).default(""),
+    classroomId: z.string().trim().min(1).max(36).nullable().optional(),
     files: z
       .array(
         z.object({
@@ -54,6 +57,7 @@ export const uploadSharedSqlSchema = z
   .object({
     title: z.string().trim().min(3, "Judul dataset minimal 3 karakter").max(150),
     description: z.string().max(500).default(""),
+    classroomId: z.string().trim().min(1).max(36).nullable().optional(),
     sql: z.string().min(1, "Skrip SQL tidak boleh kosong"),
   })
   .strict();

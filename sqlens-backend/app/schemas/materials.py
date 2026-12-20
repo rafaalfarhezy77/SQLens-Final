@@ -37,6 +37,7 @@ class MaterialBase(BaseModel):
     status: Status = "draft"
     dataset_type: DatasetType | None = Field(default=None, alias="datasetType")
     dataset_id: str | None = Field(default=None, min_length=1, max_length=100, alias="datasetId")
+    classroom_id: str | None = Field(default=None, min_length=1, max_length=36, alias="classroomId")
 
     @model_validator(mode="after")
     def validate_dataset_pair(self) -> "MaterialBase":
@@ -73,7 +74,8 @@ class MaterialResponse(BaseModel):
     sample_sql: str = Field(alias="sampleSql")
     status: Status
     dataset_type: DatasetType | None = Field(default=None, alias="datasetType")
-    dataset_id: str | None = Field(default=None, alias="datasetId")
+    dataset_id: str | None = Field(default=None, min_length=1, max_length=100, alias="datasetId")
+    classroom_id: str | None = Field(default=None, alias="classroomId")
     attachments: list[MaterialAttachmentResponse] = Field(default_factory=list)
 
 

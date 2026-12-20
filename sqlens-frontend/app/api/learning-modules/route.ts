@@ -9,9 +9,11 @@ import { requireDosenApiSession } from "@/lib/auth/guards";
 
 export const runtime = "nodejs";
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
   try {
-    const materials = await listMaterialsForCurrentUser();
+    const { searchParams } = new URL(request.url);
+    const classroomId = searchParams.get("classroomId") || undefined;
+    const materials = await listMaterialsForCurrentUser(classroomId);
     return NextResponse.json(materials);
   } catch (error) {
     const safeError = toSafeBffError(error);

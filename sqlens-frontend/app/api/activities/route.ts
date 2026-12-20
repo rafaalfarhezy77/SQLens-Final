@@ -5,10 +5,12 @@ import { requireDosenApiSession } from "@/lib/auth/guards";
 
 export const runtime = "nodejs";
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
   try {
     await requireDosenApiSession();
-    const activities = await getStudentActivitiesForLecturer();
+    const { searchParams } = new URL(request.url);
+    const classroomId = searchParams.get("classroomId") || undefined;
+    const activities = await getStudentActivitiesForLecturer(classroomId);
     return NextResponse.json(activities);
   } catch (error) {
     const safeError = toSafeBffError(error);

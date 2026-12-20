@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.routes import (
     ai_tutor,
     auth,
+    classrooms,
     custom_dataset,
     datasets,
     guest,
@@ -18,6 +19,7 @@ from app.api.routes import (
 api_router = APIRouter()
 api_router.include_router(ai_tutor.router)
 api_router.include_router(auth.router)
+api_router.include_router(classrooms.router)
 api_router.include_router(custom_dataset.router)
 api_router.include_router(datasets.router)
 api_router.include_router(guest.router)

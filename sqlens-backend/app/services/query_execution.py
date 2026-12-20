@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import PublicApiError
+from app.services.classroom import ClassroomService
 from app.services.custom_dataset import CustomDatasetService
 from app.services.educational_stages import build_educational_stages
 from app.services.shared_dataset import SharedDatasetService
@@ -35,8 +36,11 @@ FORBIDDEN_IDENTIFIERS = {
     "USERS",
     "QUERY_HISTORY",
     "LEARNING_MATERIALS",
+    "MATERIAL_ATTACHMENTS",
     "MODULE_PROGRESS",
     "SHARED_DATASETS",
+    "CLASSROOMS",
+    "CLASSROOM_MEMBERS",
     "PG_CATALOG",
     "INFORMATION_SCHEMA",
     "PG_TABLES",
@@ -413,9 +417,11 @@ class QueryExecutionService:
         self,
         custom_dataset_service: CustomDatasetService | None = None,
         shared_dataset_service: SharedDatasetService | None = None,
+        classroom_service: ClassroomService | None = None,
     ) -> None:
         self.custom_dataset_service = custom_dataset_service or CustomDatasetService()
         self.shared_dataset_service = shared_dataset_service or SharedDatasetService()
+        self.classroom_service = classroom_service or ClassroomService()
 
     def execute(
         self,
@@ -423,6 +429,7 @@ class QueryExecutionService:
         *,
         query: str,
         user_id: str | None = None,
+        user_role: str | None = None,
         shared_dataset_id: str | None = None,
         study_case_id: str | None = None,
         allowed_tables: set[str] | None = None,
@@ -460,16 +467,24 @@ class QueryExecutionService:
 
                 search_schemas: list[str] = []
                 if shared_dataset_id:
-                    shared_schema = self.shared_dataset_service.get_schema_for_shared_dataset(
+                    shared_record = self.shared_dataset_service.get_shared_dataset_record(
                         session, shared_dataset_id
                     )
-                    if not shared_schema:
+                    if not shared_record:
                         raise PublicApiError(
                             status_code=404,
                             code="SHARED_DATASET_NOT_FOUND",
                             message=f"Dataset bersama dengan ID '{shared_dataset_id}' tidak ditemukan.",
                         )
-                    search_schemas.append(f'"{shared_schema}"')
+                    if shared_record.classroom_id is not None and user_id is not None:
+                        effective_role = user_role or "mahasiswa"
+                        self.classroom_service.assert_classroom_access(
+                            session,
+                            classroom_id=shared_record.classroom_id,
+                            user_id=user_id,
+                            role=effective_role,
+                        )
+                    search_schemas.append(f'"{shared_record.schema_name}"')
                 if user_id and self.custom_dataset_service.user_schema_exists(session, user_id):
                     schema = self.custom_dataset_service.get_user_schema_name(user_id)
                     search_schemas.append(f'"{schema}"')

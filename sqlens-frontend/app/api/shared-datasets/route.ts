@@ -4,9 +4,11 @@ import { toSafeBffError } from "@/lib/api/server/errors";
 
 export const runtime = "nodejs";
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
   try {
-    const items = await getSharedDatasets();
+    const { searchParams } = new URL(request.url);
+    const classroomId = searchParams.get("classroomId") || undefined;
+    const items = await getSharedDatasets(classroomId);
     return NextResponse.json({ items });
   } catch (error) {
     const safeError = toSafeBffError(error);

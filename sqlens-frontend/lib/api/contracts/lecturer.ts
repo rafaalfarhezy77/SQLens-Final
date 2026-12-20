@@ -23,6 +23,7 @@ export const materialSchema = z
     status: z.enum(["draft", "published"]),
     datasetType: materialDatasetTypeSchema.nullable().optional(),
     datasetId: z.string().min(1).max(100).nullable().optional(),
+    classroomId: z.string().min(1).max(36).nullable().optional(),
     attachments: z.array(materialAttachmentSchema).optional(),
   })
   .strict();
@@ -37,6 +38,7 @@ const materialWriteBaseSchema = z
     status: z.enum(["draft", "published"]),
     datasetType: materialDatasetTypeSchema.nullable().optional(),
     datasetId: z.string().trim().min(1).max(100).nullable().optional(),
+    classroomId: z.string().trim().min(1).max(36).nullable().optional(),
   })
   .strict();
 

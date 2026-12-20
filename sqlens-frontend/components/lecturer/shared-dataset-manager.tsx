@@ -17,10 +17,12 @@ import type { SharedDataset } from "@/lib/api/contracts/shared-datasets";
 
 interface SharedDatasetManagerProps {
   initialDatasets: SharedDataset[];
+  classroomId?: string;
 }
 
 export function SharedDatasetManager({
   initialDatasets,
+  classroomId,
 }: SharedDatasetManagerProps) {
   const router = useRouter();
   const [datasets, setDatasets] = useState<SharedDataset[]>(initialDatasets);
@@ -88,6 +90,7 @@ export function SharedDatasetManager({
         body: JSON.stringify({
           title,
           description,
+          ...(classroomId ? { classroomId } : {}),
           files: filePayloads,
         }),
       });
@@ -134,6 +137,7 @@ export function SharedDatasetManager({
         body: JSON.stringify({
           title,
           description,
+          ...(classroomId ? { classroomId } : {}),
           sql: sqlContent,
         }),
       });

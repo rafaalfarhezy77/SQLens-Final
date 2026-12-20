@@ -1,14 +1,16 @@
 from uuid import uuid4
-from sqlalchemy import select, text
+from sqlalchemy import or_, select, text
 from sqlalchemy.orm import Session
 
 from app.core.errors import PublicApiError
+from app.models.classroom import Classroom
 from app.models.shared_dataset import SharedDataset
 from app.schemas.datasets import DatasetTableResponse
 from app.schemas.shared_dataset import (
     SharedDatasetDetailResponse,
     SharedDatasetResponse,
 )
+from app.services.classroom import ClassroomService
 from app.services.custom_dataset import (
     _json_value,
     create_tables_from_parsed_csv,
@@ -19,6 +21,9 @@ from app.services.custom_dataset import (
 
 
 class SharedDatasetService:
+    def __init__(self, classroom_service: ClassroomService | None = None) -> None:
+        self.classroom_service = classroom_service or ClassroomService()
+
     def _get_schema_tables(
         self, session: Session, schema: str
     ) -> list[DatasetTableResponse]:
@@ -61,13 +66,54 @@ class SharedDatasetService:
             )
         return tables
 
-    def list_shared_datasets(self, session: Session) -> list[SharedDatasetResponse]:
-        stmt = (
-            select(SharedDataset)
-            .where(SharedDataset.is_active == True)  # noqa: E712
-            .order_by(SharedDataset.created_at.desc())
-        )
+    def list_shared_datasets(
+        self,
+        session: Session,
+        *,
+        user_id: str | None = None,
+        user_role: str | None = None,
+        classroom_id: str | None = None,
+    ) -> list[SharedDatasetResponse]:
+        stmt = select(SharedDataset).where(SharedDataset.is_active == True)  # noqa: E712
+        if classroom_id is not None:
+            if user_id is not None and user_role is not None:
+                self.classroom_service.assert_classroom_access(
+                    session, classroom_id=classroom_id, user_id=user_id, role=user_role
+                )
+            stmt = stmt.where(SharedDataset.classroom_id == classroom_id)
+        elif user_id is not None and user_role is not None:
+            accessible_ids = self.classroom_service.get_accessible_classroom_ids(
+                session, user_id=user_id, role=user_role
+            )
+            if user_role == "dosen":
+                if accessible_ids:
+                    stmt = stmt.where(
+                        or_(
+                            SharedDataset.classroom_id.in_(accessible_ids),
+                            (SharedDataset.classroom_id.is_(None))
+                            & (SharedDataset.created_by == user_id),
+                        )
+                    )
+                else:
+                    stmt = stmt.where(
+                        SharedDataset.classroom_id.is_(None),
+                        SharedDataset.created_by == user_id,
+                    )
+            else:
+                if not accessible_ids:
+                    return []
+                stmt = stmt.where(SharedDataset.classroom_id.in_(accessible_ids))
+
+        stmt = stmt.order_by(SharedDataset.created_at.desc())
         records = list(session.scalars(stmt).all())
+        classroom_ids = list({r.classroom_id for r in records if r.classroom_id})
+        classroom_names: dict[str, str] = {}
+        if classroom_ids:
+            classroom_names = dict(
+                session.execute(
+                    select(Classroom.id, Classroom.name).where(Classroom.id.in_(classroom_ids))
+                ).all()
+            )
         return [
             SharedDatasetResponse(
                 id=r.id,
@@ -75,6 +121,8 @@ class SharedDatasetService:
                 description=r.description,
                 schemaName=r.schema_name,
                 tableNames=[t.strip() for t in r.table_names.split(",") if t.strip()],
+                classroomId=r.classroom_id,
+                classroomName=classroom_names.get(r.classroom_id) if r.classroom_id else None,
                 createdBy=r.created_by,
                 createdByName=r.created_by_name,
                 isActive=r.is_active,
@@ -84,7 +132,12 @@ class SharedDatasetService:
         ]
 
     def get_shared_dataset_detail(
-        self, session: Session, dataset_id: str
+        self,
+        session: Session,
+        dataset_id: str,
+        *,
+        user_id: str | None = None,
+        user_role: str | None = None,
     ) -> SharedDatasetDetailResponse:
         record = session.scalar(
             select(SharedDataset).where(
@@ -97,6 +150,26 @@ class SharedDatasetService:
                 code="SHARED_DATASET_NOT_FOUND",
                 message=f"Dataset bersama dengan ID '{dataset_id}' tidak ditemukan.",
             )
+        if user_id is not None and user_role is not None:
+            if record.classroom_id is not None:
+                self.classroom_service.assert_classroom_access(
+                    session,
+                    classroom_id=record.classroom_id,
+                    user_id=user_id,
+                    role=user_role,
+                )
+            elif user_role == "dosen" and record.created_by != user_id:
+                raise PublicApiError(
+                    status_code=403,
+                    code="FORBIDDEN",
+                    message="Anda tidak memiliki akses ke dataset bersama ini.",
+                )
+
+        classroom_name: str | None = None
+        if record.classroom_id:
+            classroom_name = session.scalar(
+                select(Classroom.name).where(Classroom.id == record.classroom_id)
+            )
 
         tables = self._get_schema_tables(session, record.schema_name)
         return SharedDatasetDetailResponse(
@@ -105,6 +178,8 @@ class SharedDatasetService:
             description=record.description,
             schemaName=record.schema_name,
             tableNames=[t.strip() for t in record.table_names.split(",") if t.strip()],
+            classroomId=record.classroom_id,
+            classroomName=classroom_name,
             createdBy=record.created_by,
             createdByName=record.created_by_name,
             isActive=record.is_active,
@@ -112,14 +187,19 @@ class SharedDatasetService:
             tables=tables,
         )
 
-    def get_schema_for_shared_dataset(
+    def get_shared_dataset_record(
         self, session: Session, dataset_id: str
-    ) -> str | None:
-        record = session.scalar(
+    ) -> SharedDataset | None:
+        return session.scalar(
             select(SharedDataset).where(
                 SharedDataset.id == dataset_id, SharedDataset.is_active == True  # noqa: E712
             )
         )
+
+    def get_schema_for_shared_dataset(
+        self, session: Session, dataset_id: str
+    ) -> str | None:
+        record = self.get_shared_dataset_record(session, dataset_id)
         return record.schema_name if record else None
 
     def create_shared_dataset_from_csv(
@@ -131,7 +211,15 @@ class SharedDatasetService:
         title: str,
         description: str,
         files: list[tuple[str, str]],
+        classroom_id: str | None = None,
     ) -> SharedDatasetDetailResponse:
+        classroom_name: str | None = None
+        if classroom_id is not None:
+            classroom = self.classroom_service.assert_classroom_owner(
+                session, classroom_id=classroom_id, user_id=user_id
+            )
+            classroom_name = classroom.name
+
         parsed_tables, ordered_table_names = parse_csv_files(files)
 
         dataset_id = str(uuid4())
@@ -148,6 +236,7 @@ class SharedDatasetService:
             description=description.strip(),
             schema_name=schema,
             table_names=table_names_str,
+            classroom_id=classroom_id,
             created_by=user_id,
             created_by_name=user_name,
             is_active=True,
@@ -162,6 +251,8 @@ class SharedDatasetService:
             description=record.description,
             schemaName=record.schema_name,
             tableNames=ordered_table_names,
+            classroomId=record.classroom_id,
+            classroomName=classroom_name,
             createdBy=record.created_by,
             createdByName=record.created_by_name,
             isActive=record.is_active,
@@ -178,7 +269,15 @@ class SharedDatasetService:
         title: str,
         description: str,
         sql_content: str,
+        classroom_id: str | None = None,
     ) -> SharedDatasetDetailResponse:
+        classroom_name: str | None = None
+        if classroom_id is not None:
+            classroom = self.classroom_service.assert_classroom_owner(
+                session, classroom_id=classroom_id, user_id=user_id
+            )
+            classroom_name = classroom.name
+
         validated_statements = validate_dataset_sql_statements(
             sql_content, forbidden_code="FORBIDDEN_SQL_IN_SHARED_DATASET"
         )
@@ -204,6 +303,7 @@ class SharedDatasetService:
             description=description.strip(),
             schema_name=schema,
             table_names=table_names_str,
+            classroom_id=classroom_id,
             created_by=user_id,
             created_by_name=user_name,
             is_active=True,
@@ -217,6 +317,8 @@ class SharedDatasetService:
             description=record.description,
             schemaName=record.schema_name,
             tableNames=[t.name for t in tables],
+            classroomId=record.classroom_id,
+            classroomName=classroom_name,
             createdBy=record.created_by,
             createdByName=record.created_by_name,
             isActive=record.is_active,

@@ -148,30 +148,14 @@ class TestAuthEndpoints:
         assert bad_pw_res["status_code"] == 401
         assert bad_pw_res["json"]["code"] == "INVALID_CREDENTIALS"
 
-    def test_register_dosen(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        # FR-01: Dosen role registration with invite code
-        monkeypatch.setenv("LECTURER_INVITE_CODE", "DOSEN-TEST-CODE")
+    def test_register_dosen(self) -> None:
+        # Open 2-role registration: dosen registers without any invite code
         unique_email = f"dosen_{uuid4().hex[:8]}@sqlens.edu"
-
-        missing_code_res = sync_request(
-            "POST",
-            "/v1/auth/register",
-            json_data={
-                "name": "Dr. Dosen SQL",
-                "email": unique_email,
-                "password": "LecturerPassword123",
-                "role": "dosen",
-            },
-        )
-        assert missing_code_res["status_code"] == 403
-        assert missing_code_res["json"]["code"] == "INVALID_INVITE_CODE"
-
         reg_payload = {
             "name": "Dr. Dosen SQL",
             "email": unique_email,
             "password": "LecturerPassword123",
             "role": "dosen",
-            "inviteCode": "DOSEN-TEST-CODE",
         }
         res = sync_request("POST", "/v1/auth/register", json_data=reg_payload)
         assert res["status_code"] == 201

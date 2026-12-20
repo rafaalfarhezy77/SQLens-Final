@@ -6,6 +6,7 @@ export type NavIconName =
   | "history"
   | "graduation-cap"
   | "clipboard-list"
+  | "users"
   | "user";
 
 export interface NavItem {
@@ -24,6 +25,12 @@ export const STUDENT_NAV_ITEMS: NavItem[] = [
     showInTopNav: true,
   },
   {
+    title: "Kelas Saya",
+    href: "/dashboard/classrooms",
+    iconName: "users",
+    showInTopNav: true,
+  },
+  {
     title: "SQL Playground",
     href: "/dashboard/playground",
     iconName: "terminal",
@@ -39,7 +46,6 @@ export const STUDENT_NAV_ITEMS: NavItem[] = [
     title: "Riwayat Query",
     href: "/dashboard/query-history",
     iconName: "history",
-    showInTopNav: true,
   },
   {
     title: "Materi Belajar",
@@ -61,32 +67,22 @@ export const LECTURER_NAV_ITEMS: NavItem[] = [
     showInTopNav: true,
   },
   {
-    title: "Materi & Dataset",
-    href: "/dashboard/lecturer/materials",
-    iconName: "book-open",
-    showInTopNav: true,
-  },
-  {
-    title: "Aktivitas Mahasiswa",
-    href: "/dashboard/lecturer/students",
-    iconName: "clipboard-list",
-    showInTopNav: true,
-  },
-  {
-    title: "Progres Mahasiswa",
-    href: "/dashboard/lecturer/progress",
-    iconName: "layout-dashboard",
+    title: "Kelas Saya",
+    href: "/dashboard/classrooms",
+    iconName: "users",
     showInTopNav: true,
   },
   {
     title: "SQL Playground",
     href: "/dashboard/playground",
     iconName: "terminal",
+    showInTopNav: true,
   },
   {
     title: "AI Tutor",
     href: "/dashboard/ai-tutor",
     iconName: "bot",
+    showInTopNav: true,
   },
   {
     title: "Profil",

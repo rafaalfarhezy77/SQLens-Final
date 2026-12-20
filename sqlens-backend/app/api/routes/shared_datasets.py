@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -26,17 +26,31 @@ CurrentLecturer = Annotated[TrustedUser, Depends(require_role(["dosen"]))]
 
 @router.get("", response_model=SharedDatasetListResponse)
 def list_shared_datasets(
-    _: CurrentUser, session: DatabaseSession
+    current_user: CurrentUser,
+    session: DatabaseSession,
+    classroom_id: str | None = Query(default=None, alias="classroomId"),
 ) -> SharedDatasetListResponse:
-    items = service.list_shared_datasets(session)
+    items = service.list_shared_datasets(
+        session,
+        user_id=current_user.user_id,
+        user_role=current_user.role,
+        classroom_id=classroom_id,
+    )
     return SharedDatasetListResponse(items=items)
 
 
 @router.get("/{dataset_id}", response_model=SharedDatasetDetailResponse)
 def get_shared_dataset(
-    dataset_id: str, _: CurrentUser, session: DatabaseSession
+    dataset_id: str,
+    current_user: CurrentUser,
+    session: DatabaseSession,
 ) -> SharedDatasetDetailResponse:
-    return service.get_shared_dataset_detail(session, dataset_id)
+    return service.get_shared_dataset_detail(
+        session,
+        dataset_id,
+        user_id=current_user.user_id,
+        user_role=current_user.role,
+    )
 
 
 @lecturer_router.post(
@@ -60,6 +74,7 @@ def upload_shared_csv(
         title=payload.title,
         description=payload.description,
         files=files,
+        classroom_id=payload.classroom_id,
     )
 
 
@@ -83,6 +98,7 @@ def upload_shared_sql(
         title=payload.title,
         description=payload.description,
         sql_content=payload.sql,
+        classroom_id=payload.classroom_id,
     )
 
 

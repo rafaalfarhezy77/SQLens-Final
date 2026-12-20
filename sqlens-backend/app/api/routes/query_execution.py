@@ -35,6 +35,7 @@ def execute_query(
             session,
             query=payload.query,
             user_id=current_user.user_id,
+            user_role=current_user.role,
             shared_dataset_id=payload.shared_dataset_id,
             study_case_id=payload.study_case_id,
         )

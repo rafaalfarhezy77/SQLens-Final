@@ -10,6 +10,7 @@ import {
   History,
   HelpCircle,
   Settings,
+  Users,
 } from "lucide-react";
 import { NavLink } from "@/components/client/nav-link";
 import { getSession } from "@/lib/auth/session";
@@ -30,6 +31,7 @@ export async function Sidebar() {
     history: <History size={16} />,
     "graduation-cap": <GraduationCap size={16} />,
     "clipboard-list": <ClipboardList size={16} />,
+    users: <Users size={16} />,
     user: <UserCheck size={16} />,
   };
 

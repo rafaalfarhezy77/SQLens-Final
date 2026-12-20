@@ -80,7 +80,7 @@ def test_require_role_authorization_enforcement():
     assert exc_bff.value.code == "FORBIDDEN"
 
 
-def test_register_dosen_requires_valid_invite_code(monkeypatch: pytest.MonkeyPatch):
+def test_register_dosen_open_without_invite_code():
     with pytest.raises(ValidationError):
         RegisterRequest(
             name="Admin Escalate",
@@ -90,30 +90,17 @@ def test_register_dosen_requires_valid_invite_code(monkeypatch: pytest.MonkeyPat
         )
 
     service = AuthService()
-    monkeypatch.setenv("LECTURER_INVITE_CODE", "")
-    with pytest.raises(PublicApiError) as disabled_exc:
-        service.register_user(
-            MagicMock(),
-            name="Dr. Dosen",
-            email="dosen@example.com",
-            password="Password123!",
-            role="dosen",
-        )
-    assert disabled_exc.value.status_code == 403
-    assert disabled_exc.value.code == "LECTURER_REGISTRATION_DISABLED"
-
-    monkeypatch.setenv("LECTURER_INVITE_CODE", "INVITE-123")
-    with pytest.raises(PublicApiError) as invalid_exc:
-        service.register_user(
-            MagicMock(),
-            name="Dr. Dosen",
-            email="dosen@example.com",
-            password="Password123!",
-            role="dosen",
-            invite_code="WRONG",
-        )
-    assert invalid_exc.value.status_code == 403
-    assert invalid_exc.value.code == "INVALID_INVITE_CODE"
+    mock_session = MagicMock()
+    mock_session.scalar.return_value = None
+    user = service.register_user(
+        mock_session,
+        name="Dr. Dosen",
+        email="dosen@example.com",
+        password="Password123!",
+        role="dosen",
+    )
+    assert user.role == "dosen"
+    assert user.email == "dosen@example.com"
 
 
 def test_ai_tutor_fallback_scenarios(monkeypatch: pytest.MonkeyPatch):

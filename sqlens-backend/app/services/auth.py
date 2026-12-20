@@ -1,9 +1,6 @@
-import hmac
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.core.errors import PublicApiError
 from app.core.passwords import hash_password, verify_password
 from app.models.user import User
@@ -20,23 +17,7 @@ class AuthService:
         role: str = "mahasiswa",
         invite_code: str | None = None,
     ) -> User:
-        if role == "dosen":
-            expected_code = (get_settings().lecturer_invite_code or "").strip()
-            if not expected_code:
-                raise PublicApiError(
-                    status_code=403,
-                    code="LECTURER_REGISTRATION_DISABLED",
-                    message="Pendaftaran akun dosen belum diaktifkan oleh administrator.",
-                    field_errors={"inviteCode": ["Pendaftaran akun dosen belum diaktifkan oleh administrator."]},
-                )
-            provided_code = (invite_code or "").strip()
-            if not provided_code or not hmac.compare_digest(provided_code, expected_code):
-                raise PublicApiError(
-                    status_code=403,
-                    code="INVALID_INVITE_CODE",
-                    message="Kode akses dosen tidak valid.",
-                    field_errors={"inviteCode": ["Kode akses dosen tidak valid."]},
-                )
+        del invite_code
 
         normalized_email = email.strip().lower()
         if session.scalar(select(User.id).where(User.email == normalized_email)):

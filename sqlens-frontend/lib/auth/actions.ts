@@ -83,7 +83,6 @@ export async function registerAction(
   const name = formData.get("name")?.toString() || "";
   const email = formData.get("email")?.toString() || "";
   const role = formData.get("role")?.toString() || "mahasiswa";
-  const inviteCode = formData.get("inviteCode")?.toString() || "";
   const password = formData.get("password")?.toString() || "";
   const confirmPassword = formData.get("confirmPassword")?.toString() || "";
 
@@ -92,7 +91,6 @@ export async function registerAction(
     name,
     email,
     role,
-    inviteCode,
     password,
     confirmPassword,
   });
@@ -120,9 +118,6 @@ export async function registerAction(
     email: validData.email,
     password: validData.password,
     role: validData.role,
-    ...(validData.role === "dosen"
-      ? { inviteCode: validData.inviteCode }
-      : {}),
   });
   if (!result.user) {
     return {
