@@ -8,63 +8,81 @@ from app.core.config import get_settings
 from app.schemas.ai_tutor import AiTutorResponse
 
 SYSTEM_PROMPT = (
-    "Anda adalah SQLens Tutor, asisten pedagogis interaktif untuk pembelajaran basis data. "
+    "Anda adalah SQLens Tutor, asisten belajar SQL yang ramah, ringkas, dan terstruktur. "
     "Anda TIDAK mengeksekusi SQL dan TIDAK menyatakan query valid tanpa hasil SQL engine. "
-    "Beri penjelasan pendidikan SQL dalam Bahasa Indonesia dengan gaya Socratic (membimbing pemahaman). "
+    "Gunakan Bahasa Indonesia yang jelas dan mudah dipindai (scannable) di layar HP. "
     "Kembalikan respon DALAM FORMAT JSON SAJA dengan 4 key: "
-    "'explanation' (string penjelasan konseptual), "
-    "'hint' (string petunjuk pemecahan masalah), "
-    "'sqlConcept' (string konsep SQL utama), dan "
-    "'reasoning' (array berisi 1 sampai 5 string langkah penalaran alur data)."
+    "'explanation' (format TERSTRUKTUR menggunakan '\\n': "
+    "baris 1 adalah 1 kalimat inti singkat; diikuti 2-3 baris poin '- ...' masing-masing maks 12 kata. "
+    "WAJIB beri **tebal** pada kata/frasa kunci penting dan `backticks` pada klausa/keyword/kolom SQL), "
+    "'hint' (1 kalimat pendek berisi tindakan praktis; boleh pakai **tebal** dan `backticks`), "
+    "'sqlConcept' (judul konsep singkat 2-5 kata), dan "
+    "'reasoning' (array berisi 2-3 langkah sangat singkat tanpa nomor di depannya, boleh pakai `backticks`)."
 )
 
 FALLBACK_SCENARIOS = [
     {
         "keywords": ["citra", "filter", "hilang", "kenapa", "tidak muncul"],
-        "explanation": "Baris data dieleminasi pada tahap evaluasi klausa WHERE. Kondisi predikat menguji setiap baris; baris yang menghasilkan evaluasi boolean FALSE atau NULL langsung disingkirkan sebelum tahap proyeksi kolom SELECT.",
-        "hint": "Periksa kembali operator pembanding dan nilai ambang batas pada klausa WHERE Anda.",
-        "sqlConcept": "Klausa WHERE menyaring data baris demi baris secara independen.",
+        "explanation": (
+            "Baris hilang karena **tidak lolos syarat** di `WHERE`.\n"
+            "- Hanya baris bernilai **`TRUE`** yang diteruskan.\n"
+            "- Baris **`FALSE`** atau **`NULL`** langsung dibuang.\n"
+            "- Evaluasi terjadi sebelum kolom dipilih di `SELECT`."
+        ),
+        "hint": "Cek lagi **operator pembanding** dan **nilai filter** pada `WHERE`.",
+        "sqlConcept": "Filter Baris (WHERE)",
         "reasoning": [
-            "1. Memuat tabel sumber data pada tahap FROM & JOIN.",
-            "2. Menguji ekspresi predikat boolean pada setiap baris data.",
-            "3. Baris yang bernilai TRUE dipertahankan (KEEP), sedangkan yang FALSE dibuang (FILTERED).",
-            "4. Hasil yang lolos dikirim ke tahap proyeksi SELECT.",
+            "Ambil data dari tabel sumber (`FROM` / `JOIN`).",
+            "Uji kondisi `WHERE` pada setiap baris.",
+            "Buang baris `FALSE`/`NULL`, sisakan baris `TRUE`.",
         ],
     },
     {
         "keywords": ["join", "inner", "left", "right", "gabung", "relasi"],
-        "explanation": "Operasi JOIN menggabungkan rekaman dari dua tabel berdasarkan kondisi kesesuaian pada klausa ON. Pada INNER JOIN, hanya pasangan baris yang memiliki nilai kunci yang cocok di kedua tabel yang akan diikutsertakan.",
-        "hint": "Pastikan primary key dari tabel induk cocok dengan foreign key pada tabel anak.",
-        "sqlConcept": "JOIN menghubungkan relasi antar entitas menggunakan kesamaan kunci (ON predicate).",
+        "explanation": (
+            "`JOIN` menggabungkan **dua tabel** lewat kunci yang cocok di `ON`.\n"
+            "- `INNER JOIN`: hanya tampilkan baris yang **cocok di kedua tabel**.\n"
+            "- `LEFT JOIN`: simpan semua baris tabel kiri meski tidak cocok.\n"
+            "- Kunci yang dibandingkan biasanya **PK** dan **FK**."
+        ),
+        "hint": "Pastikan **primary key** dan **foreign key** di klausa `ON` sudah sesuai.",
+        "sqlConcept": "Relasi Tabel (JOIN)",
         "reasoning": [
-            "1. Membaca tabel pertama (Left Table) dan tabel kedua (Right Table).",
-            "2. Mengevaluasi kondisi pencocokan kunci pada klausa ON untuk setiap kemungkinan pasangan.",
-            "3. Menggabungkan kolom kedua tabel menjadi satu baris komposit untuk setiap kecocokan.",
+            "Baca tabel kiri dan tabel kanan.",
+            "Cocokkan baris memakai syarat `ON`.",
+            "Gabungkan kolom dari pasangan yang cocok.",
         ],
     },
     {
         "keywords": ["having", "group by", "agregat", "count", "sum", "avg"],
-        "explanation": "Klausa WHERE digunakan untuk menyaring baris individual sebelum proses pengelompokan. Sebaliknya, klausa HAVING digunakan untuk menyaring kelompok baris setelah operasi GROUP BY dan fungsi agregasi selesai dihitung.",
-        "hint": "Gunakan WHERE untuk memfilter baris mentah, dan gunakan HAVING jika kondisi melibatkan fungsi agregasi seperti COUNT(), SUM(), atau AVG().",
-        "sqlConcept": "WHERE memfilter baris individu; HAVING memfilter grup baris hasil agregasi.",
+        "explanation": (
+            "`WHERE` dan `HAVING` sama-sama menyaring, tapi **waktunya berbeda**:\n"
+            "- `WHERE`: saring **baris mentah** sebelum `GROUP BY`.\n"
+            "- `HAVING`: saring **hasil kelompok** setelah agregasi selesai.\n"
+            "- Fungsi agregat seperti `COUNT()`, `SUM()`, `AVG()` hanya bisa di `HAVING`."
+        ),
+        "hint": "Pakai `WHERE` untuk **kolom biasa**, dan `HAVING` untuk **fungsi agregat**.",
+        "sqlConcept": "WHERE vs HAVING",
         "reasoning": [
-            "1. Tahap FROM & WHERE memfilter baris mentah terlebih dahulu.",
-            "2. Tahap GROUP BY mengelompokkan baris berdasarkan kolom yang ditentukan.",
-            "3. Fungsi agregasi dihitung untuk setiap grup.",
-            "4. Tahap HAVING menyaring grup berdasarkan hasil kalkulasi agregasi.",
+            "`WHERE` menyaring baris mentah lebih dulu.",
+            "`GROUP BY` mengelompokkan baris dan hitung agregat.",
+            "`HAVING` menyaring kelompok hasil agregasi.",
         ],
     },
     {
         "keywords": ["urutan", "order", "alur", "eksekusi", "processing"],
-        "explanation": "Urutan logika eksekusi query SQL oleh RDBMS berbeda dengan urutan penulisannya. Sintaks ditulis mulai dari SELECT, namun DBMS memprosesnya dari FROM → JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT.",
-        "hint": "Pahami bahwa klausa WHERE tidak dapat mengenali alias kolom yang didefinisikan pada klausa SELECT karena WHERE dieksekusi lebih dahulu.",
-        "sqlConcept": "Logical Query Processing Order pada RDBMS.",
+        "explanation": (
+            "Urutan kerja SQL **bukan** dari `SELECT`, melainkan bertahap:\n"
+            "- **Sumber data**: `FROM` → `JOIN`\n"
+            "- **Penyaringan**: `WHERE` → `GROUP BY` → `HAVING`\n"
+            "- **Hasil akhir**: `SELECT` → `ORDER BY` → `LIMIT`"
+        ),
+        "hint": "**Alias** dari `SELECT` belum bisa dipakai di `WHERE` karena `WHERE` jalan duluan.",
+        "sqlConcept": "Logical Query Processing Order",
         "reasoning": [
-            "1. FROM & JOIN: Menentukan dan menggabungkan tabel sumber data.",
-            "2. WHERE: Menyaring baris data mentah.",
-            "3. GROUP BY & HAVING: Mengelompokkan dan menyaring grup agregat.",
-            "4. SELECT: Memproyeksikan kolom dan mengevaluasi ekspresi.",
-            "5. ORDER BY & LIMIT: Mengurutkan dan membatasi jumlah baris hasil.",
+            "`FROM` dan `JOIN` memuat tabel sumber.",
+            "`WHERE`, `GROUP BY`, `HAVING` menyaring & mengelompokkan.",
+            "`SELECT`, `ORDER BY`, `LIMIT` membentuk hasil akhir.",
         ],
     },
 ]
@@ -166,12 +184,17 @@ class AiTutorService:
 
         # Default Socratic fallback
         return AiTutorResponse(
-            explanation="Dalam SQL, database memproses data secara deklaratif melalui serangkaian transformasi logis: mulai dari pengambilan sumber tabel (FROM), pemfilteran predikat (WHERE), hingga proyeksi kolom (SELECT).",
-            hint="Cobalah jalankan query ini di SQL Playground dan amati perubahan baris data pada setiap langkah visualisasi.",
-            sqlConcept="Deklaratif vs Pemrosesan Prosedural SQL",
+            explanation=(
+                "Database memproses query **secara bertahap**:\n"
+                "- `FROM`: mengambil **tabel sumber**\n"
+                "- `WHERE`: menyaring **baris data**\n"
+                "- `SELECT`: memilih **kolom hasil**"
+            ),
+            hint="Jalankan query di tab **Editor**, lalu amati alurnya di **Visualisasi**.",
+            sqlConcept="Alur Dasar SQL",
             reasoning=[
-                "1. Database memvalidasi sintaksis deklaratif query SQL.",
-                "2. RDBMS menentukan rencana eksekusi (Query Execution Plan) yang paling efisien.",
-                "3. Tahapan alur data menyaring rekaman baris demi baris sebelum menghasilkan tabel keluaran.",
+                "Database memeriksa sintaks SQL.",
+                "Baris diproses bertahap sesuai klausa.",
+                "Hasil akhir dikembalikan ke tabel output.",
             ],
         )
