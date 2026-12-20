@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { materialSchema } from "@/lib/api/contracts/lecturer";
+import { materialWriteSchema } from "@/lib/api/contracts/lecturer";
 import { toSafeBffError } from "@/lib/api/server/errors";
 import {
   listMaterialsForCurrentUser,
@@ -37,8 +37,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const createSchema = materialSchema.omit({ id: true });
-  const parsed = createSchema.safeParse(body);
+  const parsed = materialWriteSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       {

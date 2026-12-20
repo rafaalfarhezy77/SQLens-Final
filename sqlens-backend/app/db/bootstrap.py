@@ -7,6 +7,7 @@ from app.db.base import Base
 from app.db.session import SessionLocal, engine
 from app.models import (  # noqa: F401 - registers model metadata
     LearningMaterial,
+    MaterialAttachment,
     ModuleProgress,
     QueryHistory,
     SharedDataset,
@@ -264,6 +265,12 @@ def bootstrap() -> None:
         """,
         """
         ALTER TABLE public.query_history ADD COLUMN IF NOT EXISTS error_message TEXT
+        """,
+        """
+        ALTER TABLE public.learning_materials ADD COLUMN IF NOT EXISTS dataset_type VARCHAR(20)
+        """,
+        """
+        ALTER TABLE public.learning_materials ADD COLUMN IF NOT EXISTS dataset_id VARCHAR(100)
         """,
     ]
 

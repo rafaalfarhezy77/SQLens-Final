@@ -25,10 +25,10 @@ function getFastApiConfiguration(): { baseUrl: string; sharedSecret: string } {
   return { baseUrl: baseUrl.replace(/\/$/, ""), sharedSecret };
 }
 
-export async function callAuthenticatedFastApi(
+export async function callAuthenticatedFastApiRaw(
   path: string,
   init: RequestInit & { timeoutMs?: number },
-): Promise<FastApiResponse> {
+): Promise<Response> {
   const session = await getSession();
   if (!session) {
     throw new BffRequestError(401, {
@@ -44,13 +44,11 @@ export async function callAuthenticatedFastApi(
     .update(`${timestamp}.${session.id}.${session.role}`)
     .digest("hex");
 
-  let response: Response;
   try {
-    response = await fetch(`${baseUrl}${path}`, {
+    return await fetch(`${baseUrl}${path}`, {
       ...fetchInit,
       cache: "no-store",
       headers: {
-        Accept: "application/json",
         ...fetchInit.headers,
         "x-sqlens-user-id": session.id,
         "x-sqlens-user-role": session.role,
@@ -65,6 +63,19 @@ export async function callAuthenticatedFastApi(
       message: "Layanan backend SQLens tidak tersedia.",
     });
   }
+}
+
+export async function callAuthenticatedFastApi(
+  path: string,
+  init: RequestInit & { timeoutMs?: number },
+): Promise<FastApiResponse> {
+  const response = await callAuthenticatedFastApiRaw(path, {
+    ...init,
+    headers: {
+      Accept: "application/json",
+      ...init.headers,
+    },
+  });
 
   if (response.status === 204) {
     return { body: undefined, ok: response.ok, status: response.status };

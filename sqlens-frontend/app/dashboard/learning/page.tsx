@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Award, ArrowRight, BookOpen } from "lucide-react";
+import { Award, ArrowRight, BookOpen, Paperclip } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { stripMarkdownPreview } from "@/components/learning/markdown-content";
 import { getAllModules } from "@/lib/data/learning";
 import { getDashboardSummary } from "@/lib/data/dashboard";
 import { listLearningProgressForCurrentUser } from "@/lib/api/server/learning-progress";
 import { listMaterialsForCurrentUser } from "@/lib/api/server/materials";
+import { buildMaterialPlaygroundUrl } from "@/lib/learning/material-links";
 import type { Material } from "@/lib/api/contracts/lecturer";
 
 export const metadata: Metadata = {
@@ -120,6 +122,15 @@ export default async function LearningPage() {
                     <div className="flex flex-wrap items-center gap-2.5">
                       <Badge variant="yellow">{material.topic}</Badge>
                       <Badge variant="soft-yellow">{material.difficulty}</Badge>
+                      {(material.attachments?.length ?? 0) > 0 ? (
+                        <Badge
+                          variant="outline"
+                          className="inline-flex items-center gap-1"
+                        >
+                          <Paperclip size={11} />
+                          <span>{material.attachments?.length} Lampiran</span>
+                        </Badge>
+                      ) : null}
                       {matStatus === "completed" ? (
                         <Badge variant="success">Selesai</Badge>
                       ) : matStatus === "in_progress" ? (
@@ -135,7 +146,7 @@ export default async function LearningPage() {
                       </Link>
                     </h3>
                     <p className="text-xs md:text-sm font-medium text-black/70 max-w-3xl line-clamp-2">
-                      {material.content}
+                      {stripMarkdownPreview(material.content)}
                     </p>
                   </div>
 
@@ -149,7 +160,7 @@ export default async function LearningPage() {
                       Buka Materi
                     </Button>
                     <Button
-                      href={`/dashboard/playground?q=${encodeURIComponent(material.sampleSql)}`}
+                      href={buildMaterialPlaygroundUrl(material)}
                       variant="secondary"
                       size="sm"
                     >

@@ -23,14 +23,26 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ModuleQuizPanel } from "@/components/learning/module-quiz-panel";
+import { MarkdownContent } from "@/components/learning/markdown-content";
+import { MaterialAttachmentsViewer } from "@/components/learning/material-attachments-viewer";
 import { getAllModules, getModuleBySlug } from "@/lib/data/learning";
 import { getMaterialByIdForCurrentUser } from "@/lib/api/server/materials";
 import { listLearningProgressForCurrentUser } from "@/lib/api/server/learning-progress";
+import { buildMaterialPlaygroundUrl } from "@/lib/learning/material-links";
+import type { MaterialAttachment } from "@/lib/api/contracts/lecturer";
 
 async function resolveLesson(slug: string) {
   const staticModule = await getModuleBySlug(slug);
   if (staticModule) {
-    return { lesson: staticModule, progressKey: staticModule.id };
+    return {
+      lesson: staticModule,
+      progressKey: staticModule.id,
+      isLecturerMaterial: false,
+      materialId: null as string | null,
+      attachments: [] as MaterialAttachment[],
+      datasetType: null as "study_case" | "shared" | null,
+      datasetId: null as string | null,
+    };
   }
 
   try {
@@ -41,6 +53,11 @@ async function resolveLesson(slug: string) {
 
     return {
       progressKey: material.id,
+      isLecturerMaterial: true,
+      materialId: material.id,
+      attachments: material.attachments ?? [],
+      datasetType: material.datasetType ?? null,
+      datasetId: material.datasetId ?? null,
       lesson: {
         id: material.topic,
         slug: material.id,
@@ -97,7 +114,15 @@ export default async function LessonDetailPage({
     notFound();
   }
 
-  const { lesson: lessonModule, progressKey } = resolved;
+  const {
+    lesson: lessonModule,
+    progressKey,
+    isLecturerMaterial,
+    materialId,
+    attachments,
+    datasetType,
+    datasetId,
+  } = resolved;
 
   const [allModules, progressItems] = await Promise.all([
     getAllModules(),
@@ -116,9 +141,13 @@ export default async function LessonDetailPage({
       ? allModules[currentIdx + 1]
       : undefined;
 
-  const playgroundUrl = `/dashboard/playground?q=${encodeURIComponent(
-    lessonModule.sampleQuery,
-  )}`;
+  const playgroundUrl = isLecturerMaterial
+    ? buildMaterialPlaygroundUrl({
+        sampleSql: lessonModule.sampleQuery,
+        datasetType,
+        datasetId,
+      })
+    : `/dashboard/playground?q=${encodeURIComponent(lessonModule.sampleQuery)}`;
 
   return (
     <div className="space-y-8">
@@ -161,14 +190,25 @@ export default async function LessonDetailPage({
 
         <CardContent className="p-6 md:p-8 space-y-8">
           {/* Overview Section */}
-          <div className="space-y-2">
+          <div className="space-y-3">
             <h3 className="font-black text-base uppercase text-[#111111]">
-              Ringkasan Konseptual
+              {isLecturerMaterial ? "Materi Pembelajaran" : "Ringkasan Konseptual"}
             </h3>
-            <p className="text-xs md:text-sm text-black/80 leading-relaxed font-medium">
-              {lessonModule.overview}
-            </p>
+            {isLecturerMaterial ? (
+              <MarkdownContent content={lessonModule.overview} />
+            ) : (
+              <p className="text-xs md:text-sm text-black/80 leading-relaxed font-medium">
+                {lessonModule.overview}
+              </p>
+            )}
           </div>
+
+          {isLecturerMaterial && materialId && attachments.length > 0 ? (
+            <MaterialAttachmentsViewer
+              materialId={materialId}
+              attachments={attachments}
+            />
+          ) : null}
 
           {/* Logical Execution Order Callout */}
           {lessonModule.executionOrderNote && (
@@ -271,7 +311,15 @@ export default async function LessonDetailPage({
                   Contoh Kueri Demonstrasi
                 </span>
               </div>
-              <Badge variant="yellow">Interactive Sandbox Ready</Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                {datasetType && datasetId ? (
+                  <Badge variant="outline">
+                    {datasetType === "shared" ? "Dataset Kelas" : "Studi Kasus"}:{" "}
+                    {datasetId}
+                  </Badge>
+                ) : null}
+                <Badge variant="yellow">Interactive Sandbox Ready</Badge>
+              </div>
             </div>
 
             <pre className="p-4 bg-white border-2 border-[#111111] font-mono text-xs md:text-sm text-[#111111] overflow-x-auto leading-relaxed">

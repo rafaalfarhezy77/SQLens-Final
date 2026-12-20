@@ -4,14 +4,17 @@ import { SharedDatasetManager } from "@/components/lecturer/shared-dataset-manag
 import { requireDosen } from "@/lib/auth/guards";
 import { listMaterialsForCurrentUser } from "@/lib/api/server/materials";
 import { getSharedDatasets } from "@/lib/api/server/shared-datasets";
+import { getStudyCases } from "@/lib/api/server/study-cases";
 import type { Material } from "@/lib/api/contracts/lecturer";
 import type { SharedDataset } from "@/lib/api/contracts/shared-datasets";
+import type { StudyCaseSummary } from "@/lib/api/contracts/study-cases";
 
 export default async function MaterialsPage() {
   await requireDosen();
   let materials: Material[] = [];
   let materialsError = false;
   let sharedDatasets: SharedDataset[] = [];
+  let studyCases: StudyCaseSummary[] = [];
 
   try {
     materials = await listMaterialsForCurrentUser();
@@ -26,12 +29,18 @@ export default async function MaterialsPage() {
     sharedDatasets = [];
   }
 
+  try {
+    studyCases = await getStudyCases();
+  } catch {
+    studyCases = [];
+  }
+
   return (
     <div className="space-y-8">
       <PageHeader
         title="Materi, Latihan & Dataset Kelas"
         badge="DOSEN/ASISTEN"
-        description="Kelola modul pembelajaran dan unggah basis data studi kasus tugas kelas untuk mahasiswa."
+        description="Kelola modul pembelajaran Markdown, lampiran dokumen, dan unggah basis data studi kasus tugas kelas untuk mahasiswa."
       />
       {materialsError ? (
         <div
@@ -43,7 +52,11 @@ export default async function MaterialsPage() {
         </div>
       ) : null}
       <SharedDatasetManager initialDatasets={sharedDatasets} />
-      <MaterialManager initialMaterials={materials} />
+      <MaterialManager
+        initialMaterials={materials}
+        sharedDatasets={sharedDatasets}
+        studyCases={studyCases}
+      />
     </div>
   );
 }

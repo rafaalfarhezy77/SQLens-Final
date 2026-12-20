@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { materialSchema } from "@/lib/api/contracts/lecturer";
+import { materialUpdateSchema } from "@/lib/api/contracts/lecturer";
 import { toSafeBffError } from "@/lib/api/server/errors";
 import {
   updateMaterialForCurrentUser,
@@ -31,8 +31,7 @@ export async function PUT(
     );
   }
 
-  const updateSchema = materialSchema.omit({ id: true }).partial();
-  const parsed = updateSchema.safeParse(body);
+  const parsed = materialUpdateSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       {
