@@ -62,3 +62,6 @@ desktop.ini
 
 .agents/
 .dsh/
+
+# Demo video production workspace
+sqlens-demo-video/
